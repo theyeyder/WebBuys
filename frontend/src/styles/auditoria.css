@@ -1081,3 +1081,73 @@ button.current-week-end:hover {
   }
 
 }
+
+/* =========================================================
+   IMPRESIÓN DE AUDITORÍA - DISEÑO NUMERACIÓN V13
+   Solo afecta a los controles de la cabecera de Auditoría.
+========================================================= */
+
+.auditoria-panel-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.auditoria-print-scope-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #476254;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.auditoria-print-scope {
+  height: 37px;
+  max-width: 190px;
+  padding: 0 10px;
+  border: 1px solid #cbdcd2;
+  border-radius: 8px;
+  background: #fff;
+  color: #28483a;
+  font: 700 12px Arial, sans-serif;
+  cursor: pointer;
+}
+
+.auditoria-print-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 8px 15px;
+  border: 1px solid #087b63;
+  border-radius: 8px;
+  background: #0c8066;
+  color: #fff;
+  font: 800 12px Arial, sans-serif;
+  cursor: pointer;
+  transition: background .18s ease;
+}
+
+.auditoria-print-button:hover:not(:disabled) {
+  background: #086a56;
+}
+
+.auditoria-print-button:disabled,
+.auditoria-print-scope:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .auditoria-panel-header {
+    flex-wrap: wrap;
+  }
+  .auditoria-panel-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .auditoria-print-scope-label > span {
+    display: none;
+  }
+}

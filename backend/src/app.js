@@ -46,6 +46,8 @@ import carteraRoutes from "./routes/cartera.routes.js";
 
 import informeRoutes from "./routes/informe.routes.js";
 
+import notificacionesRoutes from "./routes/notificaciones.routes.js";
+
 import { proteger } from "./middlewares/auth.middleware.js";
 
 import { controlarAccesoModulo } from "./middlewares/controlAcceso.middleware.js";
@@ -228,6 +230,15 @@ app.use(
   proteger,
   controlarAccesoModulo("cartera"),
   carteraRoutes
+);
+
+/* =========================================
+   CENTRO DE NOTIFICACIONES (SOLO LECTURA)
+========================================= */
+
+app.use(
+  "/api/notificaciones",
+  notificacionesRoutes
 );
 
 /* =========================================

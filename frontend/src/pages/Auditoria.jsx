@@ -4,6 +4,8 @@ import {
   useState,
 } from "react";
 
+import { Printer } from "lucide-react";
+
 import useAutoRefresh
   from "../hooks/useAutoRefresh.js";
 
@@ -22,6 +24,12 @@ import cerrarIcon
 import {
   listarAuditoria,
 } from "../services/auditoria.service.js";
+
+import {
+  documentoAuditoriaImprimible,
+  mostrarDocumentoAuditoria,
+  mostrarEstadoAuditoria,
+} from "../utils/auditoriaImpresion.js";
 
 import "../styles/auditoria.css";
 
@@ -93,6 +101,12 @@ export default function Auditoria() {
     total,
     setTotal,
   ] = useState(0);
+
+
+  /* IMPRESIÓN */
+
+  const [alcanceImpresion, setAlcanceImpresion] = useState("filtrados");
+  const [preparandoImpresion, setPreparandoImpresion] = useState(false);
 
 
   /* DETALLE */
@@ -208,6 +222,90 @@ export default function Auditoria() {
 
     }
 
+  }
+
+
+  /* =========================================
+     IMPRIMIR AUDITORÍA
+     Página actual o todos los resultados filtrados.
+     La API existente limita cada petición a 100 registros.
+  ========================================= */
+
+  async function imprimirAuditoria() {
+    if (preparandoImpresion) return;
+
+    // Abrir sincrónicamente con el clic: evita bloqueos de ventanas emergentes.
+    const ventana = window.open("", "_blank");
+    if (!ventana) {
+      setError("El navegador bloqueó la vista previa. Permite ventanas emergentes para WebBuys.");
+      return;
+    }
+    ventana.opener = null;
+
+    mostrarEstadoAuditoria(ventana, "Preparando impresión…", "Consultando los registros de auditoría. Espera un momento.");
+    setPreparandoImpresion(true);
+    setError("");
+
+    const filtros = { buscar: buscar.trim(), modulo, accion, desde, hasta };
+    const MAX_REGISTROS = 2000;
+
+    try {
+      let filas = [];
+      let totalFiltrado = total;
+
+      if (alcanceImpresion === "pagina") {
+        // Se imprimen los registros que el usuario está viendo en la tabla.
+        if (cargando) throw new Error("Espera a que termine de cargar la tabla.");
+        filas = registros;
+      } else {
+        const primera = await listarAuditoria({ ...filtros, pagina: 1, limite: 100 });
+        totalFiltrado = Number(primera?.paginacion?.total ?? 0);
+        if (totalFiltrado > MAX_REGISTROS) {
+          mostrarEstadoAuditoria(
+            ventana,
+            "Demasiados registros para imprimir",
+            `Hay ${totalFiltrado} registros con los filtros actuales. Para imprimir todos, reduce el rango de fechas o aplica filtros (máximo ${MAX_REGISTROS} por informe). También puedes elegir «Página actual» en el selector de impresión.`
+          );
+          return;
+        }
+
+        filas = Array.isArray(primera?.registros) ? [...primera.registros] : [];
+        const paginas = Math.ceil(totalFiltrado / 100);
+        for (let numero = 2; numero <= paginas; numero += 1) {
+          if (ventana.closed) return;
+          const respuesta = await listarAuditoria({ ...filtros, pagina: numero, limite: 100 });
+          if (!Array.isArray(respuesta?.registros)) {
+            throw new Error("La consulta devolvió una página de auditoría inválida.");
+          }
+          filas.push(...respuesta.registros);
+        }
+        if (filas.length !== totalFiltrado) {
+          throw new Error("Los registros cambiaron durante la consulta. Vuelve a generar el informe.");
+        }
+      }
+
+      if (!filas.length) {
+        mostrarEstadoAuditoria(ventana, "Sin registros", "No hay movimientos para imprimir con los filtros seleccionados.");
+        return;
+      }
+
+      mostrarDocumentoAuditoria(ventana, documentoAuditoriaImprimible({
+        registros: filas,
+        filtros,
+        alcance: alcanceImpresion,
+        pagina,
+        totalFiltrado,
+      }));
+    } catch (err) {
+      console.error("Error preparando impresión de auditoría:", err);
+      mostrarEstadoAuditoria(
+        ventana,
+        "No se pudo generar el informe",
+        err?.response?.data?.mensaje || err?.message || "Revisa la conexión con el servidor e inténtalo nuevamente."
+      );
+    } finally {
+      setPreparandoImpresion(false);
+    }
   }
 
 
@@ -523,6 +621,31 @@ export default function Auditoria() {
               <span className="auditoria-total">
                 {total} registros
               </span>
+
+              <label className="auditoria-print-scope-label">
+                <span>Imprimir</span>
+                <select
+                  className="auditoria-print-scope"
+                  aria-label="Seleccionar registros para imprimir"
+                  value={alcanceImpresion}
+                  onChange={(event) => setAlcanceImpresion(event.target.value)}
+                  disabled={preparandoImpresion}
+                >
+                  <option value="filtrados">Todos los filtrados</option>
+                  <option value="pagina">Página actual</option>
+                </select>
+              </label>
+
+              <button
+                type="button"
+                className="auditoria-print-button"
+                onClick={imprimirAuditoria}
+                disabled={preparandoImpresion || (alcanceImpresion === "pagina" && cargando)}
+                title="Abrir vista previa para imprimir o guardar como PDF"
+              >
+                <Printer size={17} aria-hidden="true" />
+                {preparandoImpresion ? "Preparando…" : "Imprimir"}
+              </button>
 
             </div>
 
