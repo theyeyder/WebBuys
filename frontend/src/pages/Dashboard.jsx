@@ -2010,9 +2010,7 @@ export default function Dashboard() {
               Dashboard
             </h2>
 
-            <span>
-              Resumen operativo de WebBuys
-            </span>
+            
           </div>
 
         </div>

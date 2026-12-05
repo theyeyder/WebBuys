@@ -1861,9 +1861,7 @@ export default function Entregas() {
               Entrega
             </h2>
 
-            <p>
-              Preparación y despacho de pedidos
-            </p>
+            
           </div>
 
         </div>

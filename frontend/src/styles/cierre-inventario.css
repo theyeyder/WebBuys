@@ -6,7 +6,7 @@
   position: fixed;
   inset: 0;
   z-index: 12000;
-  padding: 18px;
+  padding: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -17,7 +17,7 @@
 
 .cierre-inventario-modal {
   width: min(1500px, 100%);
-  height: min(920px, calc(100vh - 36px));
+  height: min(920px, calc(100vh - 50px));
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -29,7 +29,7 @@
 }
 
 .cierre-inventario-header {
-  min-height: 86px;
+  min-height: 48px;
   padding: 5px 10px 10px 8px;
   display: flex;
   align-items: center;

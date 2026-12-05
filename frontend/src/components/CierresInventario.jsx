@@ -676,9 +676,7 @@ export default function CierresInventario({
             <h3>
               Cierres mensuales
             </h3>
-            <p>
-              Consulta cuánto entró, cuánto se vendió y con cuánto inventario terminó cada producto.
-            </p>
+            
           </div>
 
           <button

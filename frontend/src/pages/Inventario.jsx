@@ -1957,9 +1957,7 @@ export default function Inventario() {
               Inventario
             </h2>
 
-            <p>
-              Control de existencias, reservas y movimientos.
-            </p>
+            
 
           </div>
 

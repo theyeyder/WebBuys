@@ -2176,7 +2176,7 @@ export default function Cartera() {
           <ModulosMenu />
           <div>
             <h1>Cartera</h1>
-            <p>Ventas entregadas a crédito y recaudo de abonos</p>
+           
           </div>
         </div>
 

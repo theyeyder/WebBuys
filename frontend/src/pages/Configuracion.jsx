@@ -86,7 +86,7 @@ export default function Configuracion() {
         <header className="configuracion-topbar">
           <div className="configuracion-topbar-copy">
             <h1>Configuración</h1>
-            <p>Administración general de WebBuys</p>
+            
           </div>
         </header>
 

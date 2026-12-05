@@ -1231,9 +1231,6 @@ export default function Informes() {
               Informes
             </h1>
 
-            <p>
-              Consulta y exporta la información de WebBuys.
-            </p>
 
           </div>
 

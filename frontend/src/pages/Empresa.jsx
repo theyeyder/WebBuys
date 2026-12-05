@@ -336,7 +336,7 @@ export default function Empresa() {
 
             <div className="empresa-topbar-copy">
               <h1>Empresa</h1>
-              <p>Información general, facturación e impresión.</p>
+              
             </div>
           </div>
         </header>
