@@ -802,6 +802,11 @@ model Caja {
   billetesVeinteMil        Int       @default(0)
   billetesCincuentaMil     Int       @default(0)
   billetesCienMil          Int       @default(0)
+  monedasCincuenta         Int       @default(0)
+  monedasCien              Int       @default(0)
+  monedasDoscientos        Int       @default(0)
+  monedasQuinientos        Int       @default(0)
+  monedasMil               Int       @default(0)
   diferencia               Decimal?  @db.Decimal(18, 2)
   estado                   String    @default("Abierta") @db.VarChar(20)
   observacionesApertura    String    @default("") @db.Text

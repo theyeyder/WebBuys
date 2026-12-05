@@ -33,6 +33,7 @@ function salidaCaja(c) {
     efectivoContado: c.efectivoContado === null ? null : numero(c.efectivoContado),
     billetesDosMil: c.billetesDosMil, billetesCincoMil: c.billetesCincoMil, billetesDiezMil: c.billetesDiezMil,
     billetesVeinteMil: c.billetesVeinteMil, billetesCincuentaMil: c.billetesCincuentaMil, billetesCienMil: c.billetesCienMil,
+    monedasCincuenta: c.monedasCincuenta, monedasCien: c.monedasCien, monedasDoscientos: c.monedasDoscientos, monedasQuinientos: c.monedasQuinientos, monedasMil: c.monedasMil,
     diferencia: c.diferencia === null ? null : numero(c.diferencia), estado: c.estado,
     observacionesApertura: c.observacionesApertura, observacionesCierre: c.observacionesCierre,
     abiertoPor: salidaUsuario(c.abiertoPor), cerradoPor: salidaUsuario(c.cerradoPor),
@@ -162,10 +163,10 @@ async function cerrar(req,res){
     const caja=await prisma.caja.findFirst({where:{estado:"Abierta"},include:{abiertoPor:true,cerradoPor:true},orderBy:{fechaApertura:"desc"}});
     if(!caja) return res.status(400).json({mensaje:"No hay una caja abierta para cerrar."});
     const c=req.body?.conteoBilletes;
-    let efectivo=0,b={billetesDosMil:0,billetesCincoMil:0,billetesDiezMil:0,billetesVeinteMil:0,billetesCincuentaMil:0,billetesCienMil:0};
+    let efectivo=0,b={billetesDosMil:0,billetesCincoMil:0,billetesDiezMil:0,billetesVeinteMil:0,billetesCincuentaMil:0,billetesCienMil:0,monedasCincuenta:0,monedasCien:0,monedasDoscientos:0,monedasQuinientos:0,monedasMil:0};
     if(c&&typeof c==="object"){
-      const map=[["dosMil",2000,"billetesDosMil"],["cincoMil",5000,"billetesCincoMil"],["diezMil",10000,"billetesDiezMil"],["veinteMil",20000,"billetesVeinteMil"],["cincuentaMil",50000,"billetesCincuentaMil"],["cienMil",100000,"billetesCienMil"]];
-      for(const [k,den,campo] of map){const q=Number(c[k]||0);if(!Number.isInteger(q)||q<0)return res.status(400).json({mensaje:"La cantidad de billetes debe ser un número entero igual o mayor que cero."});b[campo]=q;efectivo+=q*den;}
+      const map=[["cincuenta",50,"monedasCincuenta"],["cien",100,"monedasCien"],["doscientos",200,"monedasDoscientos"],["quinientos",500,"monedasQuinientos"],["mil",1000,"monedasMil"],["dosMil",2000,"billetesDosMil"],["cincoMil",5000,"billetesCincoMil"],["diezMil",10000,"billetesDiezMil"],["veinteMil",20000,"billetesVeinteMil"],["cincuentaMil",50000,"billetesCincuentaMil"],["cienMil",100000,"billetesCienMil"]];
+      for(const [k,den,campo] of map){const q=Number(c[k]||0);if(!Number.isInteger(q)||q<0||q>2147483647)return res.status(400).json({mensaje:"La cantidad de billetes y monedas debe ser un número entero entre 0 y 2147483647."});b[campo]=q;efectivo+=q*den;}
     }else{
       efectivo=Number(req.body?.efectivoContado);
       if(!Number.isFinite(efectivo)||efectivo<0)return res.status(400).json({mensaje:"Debe indicar el efectivo contado al cerrar la caja."});
@@ -303,6 +304,11 @@ async function revertirCierre(req,res){
         billetesVeinteMil:caja.billetesVeinteMil,
         billetesCincuentaMil:caja.billetesCincuentaMil,
         billetesCienMil:caja.billetesCienMil,
+        monedasCincuenta:caja.monedasCincuenta,
+        monedasCien:caja.monedasCien,
+        monedasDoscientos:caja.monedasDoscientos,
+        monedasQuinientos:caja.monedasQuinientos,
+        monedasMil:caja.monedasMil,
         diferencia:caja.diferencia===null?null:numero(caja.diferencia),
         observacionesCierre:caja.observacionesCierre,
         cerradoPor:caja.cerradoPor?{
@@ -325,6 +331,11 @@ async function revertirCierre(req,res){
           billetesVeinteMil:0,
           billetesCincuentaMil:0,
           billetesCienMil:0,
+          monedasCincuenta:0,
+          monedasCien:0,
+          monedasDoscientos:0,
+          monedasQuinientos:0,
+          monedasMil:0,
           diferencia:null,
           estado:"Abierta",
           observacionesCierre:"",

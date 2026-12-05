@@ -847,6 +847,11 @@ export function imprimirCierreCaja(
 
 
   const denominaciones = [
+    ["$ 50", 50, "monedasCincuenta"],
+    ["$ 100", 100, "monedasCien"],
+    ["$ 200", 200, "monedasDoscientos"],
+    ["$ 500", 500, "monedasQuinientos"],
+    ["$ 1.000", 1000, "monedasMil"],
     ["$ 2.000", 2000, "billetesDosMil"],
     ["$ 5.000", 5000, "billetesCincoMil"],
     ["$ 10.000", 10000, "billetesDiezMil"],
@@ -1276,7 +1281,7 @@ export function imprimirCierreCaja(
                       colspan="4"
                       class="vacio"
                     >
-                      Sin billetes registrados
+                      Sin billetes ni monedas registrados
                     </td>
                   </tr>
                 `

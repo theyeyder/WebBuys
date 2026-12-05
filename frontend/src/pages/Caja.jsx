@@ -34,6 +34,9 @@ import cerrarCajaIcon
 import billeteDenominacionIcon
   from "../assets/icons/Billete.webp";
 
+import monedaDenominacionIcon 
+from "../assets/icons/moneda.webp";
+
 import cerrarModalIcon
   from "../assets/icons/cerrar.webp";
 
@@ -249,7 +252,43 @@ const DIAS_SEMANA = [
 ];
 
 
+
 const DENOMINACIONES_BILLETES = [
+  {
+    key: "cincuenta",
+    valor: 50,
+    etiqueta: "$ 50",
+    campo: "monedasCincuenta",
+    esMoneda: true,
+  },
+  {
+    key: "cien",
+    valor: 100,
+    etiqueta: "$ 100",
+    campo: "monedasCien",
+    esMoneda: true,
+  },
+  {
+    key: "doscientos",
+    valor: 200,
+    etiqueta: "$ 200",
+    campo: "monedasDoscientos",
+    esMoneda: true,
+  },
+  {
+    key: "quinientos",
+    valor: 500,
+    etiqueta: "$ 500",
+    campo: "monedasQuinientos",
+    esMoneda: true,
+  },
+  {
+    key: "mil",
+    valor: 1000,
+    etiqueta: "$ 1.000",
+    campo: "monedasMil",
+    esMoneda: true,
+  },
   {
     key: "dosMil",
     valor: 2000,
@@ -286,18 +325,7 @@ const DENOMINACIONES_BILLETES = [
     etiqueta: "$ 100.000",
     campo: "billetesCienMil",
   },
-  {
-    key: "monedasMil",
-    valor: 1000,
-    etiqueta: "$ 1.000",
-    campo: "MonedasMil",
-  },
-  {
-    key: "monedasQuinientos",
-    valor: 500,
-    etiqueta: "$ 500",
-    campo: "MonedasQuinientos",
-  },
+  
 ];
 
 
@@ -402,7 +430,7 @@ function DetalleConteoBilletes({
       {filas.length === 0 ? (
 
         <div className="caja-conteo-cierre-vacio">
-          No se registraron billetes en el cierre.
+          No se registraron billetes ni monedas en el cierre.
         </div>
 
       ) : (
@@ -421,7 +449,7 @@ function DetalleConteoBilletes({
 
                 <div className="caja-conteo-cierre-denominacion">
                   <img
-                    src={billeteDenominacionIcon}
+                    src={fila.esMoneda ? monedaDenominacionIcon : billeteDenominacionIcon}
                     alt=""
                   />
                   <strong>
@@ -431,7 +459,7 @@ function DetalleConteoBilletes({
 
                 <div className="caja-conteo-cierre-operacion">
                   <span>
-                    {fila.cantidad} billete{fila.cantidad === 1 ? "" : "s"}
+                    {fila.cantidad} {fila.esMoneda ? "moneda" : "billete"}{fila.cantidad === 1 ? "" : "s"}
                   </span>
                   <strong>
                     {fila.cantidad} × {fila.etiqueta}
@@ -3975,13 +4003,13 @@ export default function Caja() {
                   </span>
 
                   <strong>
-                    Billetes
+                    Billetes y monedas
                   </strong>
 
                 </div>
 
                 <small>
-                  Digite cuántos billetes tiene de cada denominación.
+                  Digite la cantidad de billetes y monedas de cada denominación.
                 </small>
 
               </div>
@@ -4020,7 +4048,7 @@ export default function Caja() {
                         <div className="caja-denominacion-valor">
 
                           <span>
-                            Billete
+                            {denominacion.esMoneda ? "Moneda" : "Billete"}
                           </span>
 
                           <div className="caja-denominacion-valor-line">
@@ -4028,7 +4056,7 @@ export default function Caja() {
                             <img
                               className="caja-denominacion-icon"
                               src={
-                                billeteDenominacionIcon
+                                denominacion.esMoneda ? monedaDenominacionIcon : billeteDenominacionIcon
                               }
                               alt=""
                               aria-hidden="true"
