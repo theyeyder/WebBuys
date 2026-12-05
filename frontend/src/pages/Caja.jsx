@@ -286,6 +286,18 @@ const DENOMINACIONES_BILLETES = [
     etiqueta: "$ 100.000",
     campo: "billetesCienMil",
   },
+  {
+    key: "monedasMil",
+    valor: 1000,
+    etiqueta: "$ 1.000",
+    campo: "MonedasMil",
+  },
+  {
+    key: "monedasQuinientos",
+    valor: 500,
+    etiqueta: "$ 500",
+    campo: "MonedasQuinientos",
+  },
 ];
 
 
