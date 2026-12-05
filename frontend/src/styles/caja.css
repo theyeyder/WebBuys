@@ -1182,9 +1182,9 @@
     11px
     14px;
 
-  background: #f6f9f7;
+  background: #f9f6f7;
 
-  color: #697771;
+  color: #0bff95;
 
   border-bottom:
     1px solid
@@ -1211,7 +1211,7 @@
 
   border-bottom:
     1px solid
-    #edf2f0;
+    #f2eeed;
 
   vertical-align: middle;
 
@@ -1226,7 +1226,7 @@
 
 
 .caja-table tbody tr:hover {
-  background: #f8fbfa;
+  background: #fbf8f8;
 }
 
 
@@ -1236,7 +1236,7 @@
 
 
 .caja-table td strong {
-  color: #26352f;
+  color: #0c6330;
 }
 
 
@@ -1330,7 +1330,7 @@
 
   flex-wrap: wrap;
 
-  gap: 9px;
+  gap: 10px;
 }
 
 
@@ -1366,7 +1366,7 @@
 .caja-status-open {
   border:
     1px solid
-    #c8ead9;
+    #171818;
 
   background:
     var(--caja-success-soft);
@@ -1378,12 +1378,12 @@
 .caja-status-closed {
   border:
     1px solid
-    #dce3e0;
+    #c01d1d;
 
   background:
     #f1f4f3;
 
-  color: #53615b;
+  color: #cd2424;
 }
 
 
@@ -1410,11 +1410,11 @@
 
   border:
     1px solid
-    #d8e2de;
+    #202422;
 
   border-radius: 9px;
 
-  background: #ffffff;
+  background: #a3efb6;
 
   cursor: pointer;
 
@@ -1430,7 +1430,7 @@
   transform:
     translateY(-1px);
 
-  border-color: #bdd0c8;
+  border-color: #99edca;
 
   background: #f4f9f6;
 
@@ -6468,4 +6468,273 @@ button.selected.current-week::after {
   box-shadow:
     0 0 0 3px
     rgba(20, 149, 117, 0.10);
+}
+
+
+/* WEBBUYS V13 - Cabeceras verdes de historial y movimientos manuales.
+   Solo pantalla: no altera los documentos impresos. */
+@media screen {
+  .caja-page .caja-history-table > thead > tr > th,
+  .caja-page .caja-manual-card .caja-table > thead > tr > th {
+    background: var(--caja-primary, #0f766e);
+    color: #ffffff;
+    border-bottom-color: #0b5e57;
+  }
+}
+
+/* WEBBUYS V13 - Detalle historico de caja: refinamiento visual.
+   Exclusivo del modal de detalle en pantalla. No modifica impresiones. */
+@media screen {
+  .caja-modal.caja-detail-modal {
+    --detalle-verde: #0f766e;
+    --detalle-linea: #d6e5df;
+    box-sizing: border-box;
+    min-width: 0;
+    width: min(1050px, 100%);
+    padding: 0 18px 18px;
+    gap: 14px;
+    background: #f5f9f7;
+    border: 1px solid #c6ded5;
+    box-shadow: 0 28px 80px rgba(10, 47, 42, .28);
+  }
+
+  /* Cabecera integrada: mismo lenguaje visual de Cartera > Gestionar. */
+  .caja-detail-modal > .caja-modal-header {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 48px;
+    margin: 0 -18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 14px;
+    gap: 10px;
+    border: 0;
+    border-radius: 19px 19px 0 0;
+    background: linear-gradient(110deg, #0b5d58, #0f766e 65%, #118675);
+    color: #ffffff;
+    box-shadow: none;
+  }
+  .caja-detail-modal > .caja-modal-header > div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    min-width: 0;
+  }
+  .caja-detail-modal > .caja-modal-header span {
+    margin: 0;
+    color: #e0f5ef;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: .045em;
+    line-height: 1.2;
+  }
+  .caja-detail-modal > .caja-modal-header h3 {
+    margin: 0;
+    color: #ffffff;
+    font-size: 18px;
+    font-weight: 950;
+    letter-spacing: normal;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .caja-detail-modal > .caja-modal-header > .caja-modal-x {
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border: 1px solid rgba(255, 255, 255, .65) !important;
+    border-radius: 9px;
+    box-shadow: none;
+  }
+  .caja-detail-modal > .caja-modal-header > .caja-modal-x img {
+    width: 22px;
+    height: 22px;
+  }
+  .caja-detail-modal > .caja-modal-header > .caja-modal-x:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+
+  .caja-detail-modal > .caja-detail-sales-grid,
+  .caja-detail-modal > .caja-detail-grid {
+    min-width: 0;
+    gap: 10px;
+    margin: 0;
+  }
+  .caja-detail-modal > .caja-detail-sales-grid > div,
+  .caja-detail-modal > .caja-detail-grid > div {
+    --detalle-tono: #0f766e;
+    --detalle-fondo: #eef8f4;
+    --detalle-borde: #cde6db;
+    --detalle-texto: #15584a;
+    position: relative;
+    min-width: 0;
+    min-height: 74px;
+    padding: 13px 15px 13px 18px;
+    display: grid;
+    align-content: center;
+    gap: 6px;
+    overflow: hidden;
+    border: 1px solid var(--detalle-borde);
+    border-radius: 11px;
+    background: var(--detalle-fondo);
+  }
+  .caja-detail-modal > .caja-detail-sales-grid > div::before,
+  .caja-detail-modal > .caja-detail-grid > div::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--detalle-tono);
+    pointer-events: none;
+  }
+  .caja-detail-modal > .caja-detail-sales-grid > div > span,
+  .caja-detail-modal > .caja-detail-grid > div > span {
+    color: var(--detalle-texto);
+    font-size: 11px;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: .035em;
+    overflow-wrap: anywhere;
+  }
+  .caja-detail-modal > .caja-detail-sales-grid > div > strong,
+  .caja-detail-modal > .caja-detail-grid > div > strong {
+    color: var(--detalle-texto);
+    font-size: clamp(16px, 1.6vw, 21px);
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  /* Transferencias y efectivo contado: azul. */
+  .caja-detail-modal > .caja-detail-sales-grid > div:nth-child(3),
+  .caja-detail-modal > .caja-detail-grid > div:nth-child(5) {
+    --detalle-tono: #2563a5;
+    --detalle-fondo: #eef5fc;
+    --detalle-borde: #cfdfef;
+    --detalle-texto: #234e80;
+  }
+  /* Credito: ambar. */
+  .caja-detail-modal > .caja-detail-sales-grid > div:nth-child(4) {
+    --detalle-tono: #b7791f;
+    --detalle-fondo: #fff7e7;
+    --detalle-borde: #eeddb5;
+    --detalle-texto: #80520e;
+  }
+  /* Egresos: rojo. */
+  .caja-detail-modal > .caja-detail-grid > div:nth-child(3) {
+    --detalle-tono: #bd4540;
+    --detalle-fondo: #fff1ef;
+    --detalle-borde: #f1d1cd;
+    --detalle-texto: #922f2b;
+  }
+  /* Conciliacion y diferencia: neutros, sin sugerir un resultado positivo o negativo. */
+  .caja-detail-modal > .caja-detail-sales-grid > div:nth-child(6),
+  .caja-detail-modal > .caja-detail-grid > div:nth-child(1),
+  .caja-detail-modal > .caja-detail-grid > div:nth-child(6) {
+    --detalle-tono: #778b85;
+    --detalle-fondo: #ffffff;
+    --detalle-borde: #dce5e1;
+    --detalle-texto: #40534d;
+  }
+  /* Totales de ventas y efectivo esperado: mayor jerarquia. */
+  .caja-detail-modal > .caja-detail-sales-grid > div:nth-child(1),
+  .caja-detail-modal > .caja-detail-grid > div:nth-child(4) {
+    --detalle-tono: #82e2be;
+    --detalle-borde: #0b655d;
+    --detalle-texto: #ffffff;
+    background: linear-gradient(125deg, #11534c, #0f766e);
+  }
+
+  .caja-detail-modal > .caja-detail-section-title {
+    margin: 4px 0 -5px;
+    padding: 10px 13px;
+    border: 1px solid #d2e6de;
+    border-left: 4px solid var(--detalle-verde);
+    border-radius: 8px;
+    background: #e7f3ee;
+    color: #15584a;
+    font-size: 12px;
+  }
+  .caja-detail-modal > .caja-detail-table-wrap {
+    min-width: 0;
+    background: #ffffff;
+    border-color: var(--detalle-linea);
+    border-radius: 10px;
+  }
+  .caja-detail-modal > .caja-detail-table-wrap > .caja-table > thead > tr > th {
+    background: var(--detalle-verde);
+    color: #ffffff;
+    border-bottom-color: #0b5e57;
+    font-size: 11px;
+  }
+  .caja-detail-modal > .caja-detail-table-wrap > .caja-table > tbody > tr:nth-child(even) > td {
+    background: #f6faf8;
+  }
+  .caja-detail-modal > .caja-detail-table-wrap > .caja-table > tbody > tr:hover > td {
+    background: #eaf5ef;
+  }
+  .caja-detail-modal > .caja-detail-table-wrap .caja-empty {
+    padding: 26px 16px !important;
+    color: #536d63 !important;
+    background: #ffffff !important;
+  }
+  .caja-detail-modal > .caja-conteo-cierre {
+    margin-top: 0;
+    border-color: var(--detalle-linea);
+  }
+  .caja-detail-modal > .caja-conteo-cierre .caja-conteo-cierre-header {
+    border-bottom-color: #cfe4da;
+  }
+  .caja-detail-modal > .caja-conteo-cierre .caja-conteo-cierre-header > div:first-child > strong {
+    color: #15584a;
+  }
+  .caja-detail-modal > .caja-modal-actions {
+    padding: 12px 0 0;
+    border-top: 1px solid var(--detalle-linea);
+  }
+  .caja-detail-modal > .caja-modal-actions > .caja-btn-secondary {
+    border-color: #c7dcd3;
+    background: #ffffff;
+    color: #28594e;
+  }
+  .caja-detail-modal > .caja-modal-actions > .caja-btn-primary {
+    background: linear-gradient(135deg, #0b625b, #0f766e);
+    color: #ffffff;
+  }
+}
+@media screen and (max-width: 760px) {
+  .caja-modal.caja-detail-modal {
+    padding: 0 12px 12px;
+    gap: 11px;
+  }
+  .caja-detail-modal > .caja-modal-header {
+    margin: 0 -12px;
+    padding: 7px 14px;
+  }
+  .caja-detail-modal > .caja-detail-sales-grid,
+  .caja-detail-modal > .caja-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media screen and (max-width: 520px) {
+  .caja-detail-modal > .caja-detail-sales-grid,
+  .caja-detail-modal > .caja-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* WEBBUYS V13 - Cabecera fija del detalle de Caja, solo en pantalla. */
+@media screen {
+  .caja-modal.caja-detail-modal {
+    scroll-padding-top: 60px;
+  }
+  .caja-detail-modal > .caja-modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    align-self: start;
+  }
 }

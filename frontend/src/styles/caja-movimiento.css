@@ -1,0 +1,262 @@
+/* WebBuys V13 - Registro manual de ingresos y egresos.
+   Estilos exclusivos de Caja. No modifica otros modales ni impresiones. */
+@media screen {
+  .caja-modal.caja-movimiento-modal {
+    --mov-acento: #0f766e;
+    --mov-oscuro: #095c48;
+    --mov-fondo: #eaf7f1;
+    --mov-borde: #b9ded0;
+    --mov-anillo: rgba(15, 118, 110, .16);
+    box-sizing: border-box;
+    width: min(520px, 100%);
+    min-width: 0;
+    padding: 0;
+    gap: 0;
+    border: 1px solid #c6ded5;
+    border-radius: 16px;
+    background: #f5f9f7;
+    box-shadow: 0 28px 80px rgba(10, 47, 42, .28);
+    scroll-padding-top: 56px;
+  }
+  .caja-modal.caja-movimiento-modal[data-tipo="egreso"] {
+    --mov-acento: #b43b35;
+    --mov-oscuro: #922f2b;
+    --mov-fondo: #fff1ef;
+    --mov-borde: #edc8c4;
+    --mov-anillo: rgba(180, 59, 53, .15);
+  }
+  .caja-movimiento-modal > .caja-modal-header {
+    box-sizing: border-box;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    min-width: 0;
+    min-height: 48px;
+    padding: 7px 14px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border: 0;
+    border-radius: 15px 15px 0 0;
+    background: linear-gradient(110deg, #0b5d58, #0f766e 65%, #118675);
+    color: #fff;
+  }
+  .caja-movimiento-modal > .caja-modal-header > div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    min-width: 0;
+  }
+  .caja-movimiento-modal > .caja-modal-header span {
+    color: #e0f5ef;
+    font-size: 10px;
+    font-weight: 850;
+    line-height: 1.2;
+    letter-spacing: .04em;
+  }
+  .caja-movimiento-modal > .caja-modal-header h3 {
+    margin: 0;
+    color: #fff;
+    font-size: 17px;
+    font-weight: 850;
+    line-height: 1.25;
+    letter-spacing: normal;
+  }
+  .caja-movimiento-modal > .caja-modal-header > .caja-modal-x {
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border: 1px solid rgba(255,255,255,.65) !important;
+    border-radius: 9px;
+    box-shadow: none;
+  }
+  .caja-movimiento-modal > .caja-modal-header > .caja-modal-x img {
+    width: 22px;
+    height: 22px;
+  }
+  .caja-movimiento-modal > .caja-modal-header > .caja-modal-x:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+  .caja-movimiento-modal > .caja-movimiento-cuerpo {
+    min-width: 0;
+    padding: 16px;
+    display: grid;
+    gap: 14px;
+  }
+  .caja-movimiento-modal .caja-movimiento-resumen {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--mov-borde);
+    border-left: 4px solid var(--mov-acento);
+    border-radius: 10px;
+    background: var(--mov-fondo);
+    color: var(--mov-oscuro);
+  }
+  .caja-movimiento-modal .caja-movimiento-signo {
+    display: grid;
+    place-items: center;
+    flex: 0 0 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--mov-acento);
+    color: #fff;
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .caja-movimiento-modal .caja-movimiento-resumen strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 850;
+  }
+  .caja-movimiento-modal .caja-movimiento-resumen p {
+    margin: 4px 0 0;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .caja-movimiento-modal .caja-movimiento-campos {
+    display: grid;
+    gap: 14px;
+    padding: 14px;
+    border: 1px solid #dce7e1;
+    border-radius: 11px;
+    background: #fff;
+  }
+  .caja-movimiento-modal label {
+    min-width: 0;
+    gap: 7px;
+  }
+  .caja-movimiento-modal label > span {
+    color: #354d45;
+    font-size: 12px;
+    font-weight: 800;
+  }
+  .caja-movimiento-modal .caja-movimiento-campos input,
+  .caja-movimiento-modal .caja-movimiento-campos select {
+    min-height: 43px;
+    border-color: #cdded6;
+    border-radius: 8px;
+    background: #fcfefd;
+    font-size: 14px;
+  }
+  .caja-movimiento-modal .caja-movimiento-campos select {
+    font-weight: 750;
+    color: var(--mov-oscuro);
+  }
+  .caja-movimiento-modal .caja-movimiento-campos input:focus,
+  .caja-movimiento-modal .caja-movimiento-campos select:focus {
+    border-color: var(--mov-acento);
+    box-shadow: 0 0 0 3px var(--mov-anillo);
+  }
+  .caja-movimiento-modal .caja-movimiento-valor {
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--mov-borde);
+    border-radius: 11px;
+    background: var(--mov-fondo);
+  }
+  .caja-movimiento-modal .caja-movimiento-valor > label > span {
+    color: var(--mov-oscuro);
+  }
+  .caja-movimiento-modal .caja-movimiento-moneda {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    gap: 9px;
+    padding: 0 12px;
+    border: 1px solid var(--mov-borde);
+    border-radius: 9px;
+    background: #fff;
+    color: var(--mov-oscuro);
+  }
+  .caja-movimiento-modal .caja-movimiento-moneda:focus-within {
+    border-color: var(--mov-acento);
+    box-shadow: 0 0 0 3px var(--mov-anillo);
+  }
+  .caja-movimiento-modal .caja-movimiento-moneda > span:first-child {
+    font-size: 23px;
+    font-weight: 850;
+  }
+  .caja-movimiento-modal .caja-movimiento-moneda > span:last-child {
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .caja-movimiento-modal .caja-movimiento-moneda input {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 52px;
+    width: 100%;
+    padding: 8px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--mov-oscuro);
+    font-size: 25px;
+    font-weight: 850;
+    font-variant-numeric: tabular-nums;
+    box-shadow: none;
+  }
+  .caja-movimiento-modal .caja-movimiento-moneda input:focus {
+    box-shadow: none;
+  }
+  .caja-movimiento-modal .caja-movimiento-moneda input::placeholder {
+    color: #84958e;
+    opacity: 1;
+  }
+  .caja-movimiento-modal > .caja-modal-actions {
+    padding: 12px 16px;
+    border-top: 1px solid #dce7e1;
+    background: #fff;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .caja-movimiento-modal > .caja-modal-actions > .caja-btn {
+    width: auto;
+    min-height: 40px;
+    box-shadow: none;
+  }
+  .caja-movimiento-modal > .caja-modal-actions > .caja-btn-secondary {
+    border-color: #cdded6;
+    color: #35534a;
+    background: #fff;
+  }
+  .caja-movimiento-modal > .caja-modal-actions > .caja-btn-primary {
+    background: var(--mov-acento);
+    color: #fff;
+    border-color: var(--mov-acento);
+  }
+  .caja-movimiento-modal > .caja-modal-actions > .caja-btn-primary:hover:not(:disabled) {
+    background: var(--mov-oscuro);
+    border-color: var(--mov-oscuro);
+  }
+  .caja-movimiento-modal > .caja-modal-actions > .caja-btn:focus-visible {
+    outline: 2px solid var(--mov-acento);
+    outline-offset: 2px;
+  }
+}
+@media screen and (max-width: 420px) {
+  .caja-movimiento-modal > .caja-movimiento-cuerpo {
+    padding: 12px;
+    gap: 10px;
+  }
+  .caja-movimiento-modal > .caja-modal-header > div {
+    gap: 2px 8px;
+  }
+  .caja-movimiento-modal > .caja-modal-actions {
+    padding: 12px;
+  }
+  .caja-movimiento-modal > .caja-modal-actions > .caja-btn {
+    flex: 1 1 auto;
+    padding: 0 10px;
+  }
+}

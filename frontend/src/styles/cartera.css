@@ -1921,3 +1921,192 @@ button.selected.current-week {
   .cartera-toolbar { flex-wrap: wrap; }
   .cartera-toolbar-actions { width: 100%; justify-content: flex-start; }
 }
+
+
+/* WebBuys V13 - Cabecera verde de la tabla principal de Cartera */
+@media screen {
+  .cartera-page .cartera-table > thead,
+  .cartera-page .cartera-table > thead > tr > th {
+    background: #0f766e;
+    color: #ffffff;
+  }
+}
+
+/* WebBuys V13 - Gestion de cartera: presentacion del modal, solo pantalla */
+@media screen {
+  .cartera-modal {
+    background: #f0f6f4;
+    border-radius: 14px;
+    box-shadow: 0 24px 64px rgba(15, 43, 39, .28);
+  }
+  .cartera-modal .cartera-modal-header {
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 7px 14px;
+    gap: 10px;
+    background: linear-gradient(110deg, #0b5d58, #0f766e 65%, #118675);
+  }
+  .cartera-modal-header > div:first-child {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 6px 12px;
+  }
+  .cartera-modal-header > div:first-child > span {
+    margin: 0;
+    font-size: 10px;
+    letter-spacing: .045em;
+    color: #e0f5ef;
+  }
+  .cartera-modal-header .cartera-modal-title-line {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .cartera-modal-header h2 { font-size: 18px; line-height: 1.25; }
+  .cartera-modal-header .cartera-modal-status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 22px;
+    padding: 2px 9px;
+    font-size: 9px !important;
+    line-height: 1.2;
+    border: 1px solid transparent !important;
+    color: #fff !important;
+    background: #526c67 !important;
+  }
+  .cartera-modal-header .cartera-modal-status.cartera-status-vencida { background: #b42318 !important; border-color: #f7b4ad !important; }
+  .cartera-modal-header .cartera-modal-status.cartera-status-pendiente { background: #fff0cc !important; color: #805200 !important; }
+  .cartera-modal-header .cartera-modal-status.cartera-status-abonada { background: #e2efff !important; color: #245b9c !important; }
+  .cartera-modal-header .cartera-modal-status.cartera-status-pagada { background: #d8f6e6 !important; color: #086346 !important; }
+  .cartera-modal .cartera-modal-header-actions { flex: 0 0 auto; gap: 7px; }
+  .cartera-modal .cartera-print-modal-btn { min-height: 32px; padding: 0 12px; font-size: 11px; }
+  .cartera-modal .cartera-modal-close { width: 32px; height: 32px; flex: 0 0 32px; }
+  .cartera-modal .cartera-modal-close-icon { width: 22px; height: 22px; }
+  .cartera-modal .cartera-modal-body { min-height: 0; padding: 14px; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  .cartera-modal .cartera-account-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+  .cartera-modal .cartera-account-summary > div {
+    padding: 10px 12px;
+    min-height: 64px;
+    border: 1px solid #d4e4df;
+    border-left: 3px solid #9bbcb2;
+    border-radius: 9px;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(24, 62, 52, .04);
+  }
+  .cartera-modal .cartera-account-summary > div > span:first-child,
+  .cartera-modal .cartera-details-grid label > span,
+  .cartera-modal .cartera-payment-grid label > span {
+    color: #4c655d;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .025em;
+    margin-bottom: 5px;
+  }
+  .cartera-modal .cartera-account-summary strong {
+    font-size: 12px;
+    line-height: 1.35;
+    font-weight: 800;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+  .cartera-modal .cartera-account-summary > div:first-child { border-left-color: #0f766e; background: #f5fbf9; }
+  .cartera-modal .cartera-account-summary .cartera-pedido-enlace { font-size: 16px; line-height: 1.2; }
+  .cartera-modal .cartera-account-summary > div:nth-child(5) { background: #edf4ff; border-color: #cbdcf5; border-left-color: #3c78ba; }
+  .cartera-modal .cartera-account-summary > div:nth-child(5) strong { color: #245b9c; font-size: 18px; }
+  .cartera-modal .cartera-account-summary > div:nth-child(6) { background: #e9f8ef; border-color: #c2e5d2; border-left-color: #159a75; }
+  .cartera-modal .cartera-account-summary > div:nth-child(6) strong { color: #087858; font-size: 18px; }
+  .cartera-modal .cartera-account-summary > .cartera-account-balance { background: #fff5e2 !important; border-color: #efd7a6; border-left-color: #c58b25; }
+  .cartera-modal .cartera-account-summary > .cartera-account-balance strong { color: #875500 !important; font-size: 20px !important; }
+  .cartera-modal .cartera-account-due small { font-size: 10px; line-height: 1.3; }
+  .cartera-modal .cartera-account-summary > .cartera-account-due-vencida { border-left-color: #c83e35 !important; }
+  .cartera-modal .cartera-account-summary > .cartera-account-due-hoy,
+  .cartera-modal .cartera-account-summary > .cartera-account-due-proxima { border-left-color: #c58b25 !important; }
+  .cartera-modal .cartera-account-summary > .cartera-account-due-pagada { border-left-color: #159a75 !important; }
+  .cartera-modal .cartera-account-state .cartera-status { display: inline-flex; font-size: 10px; font-weight: 800; padding: 3px 10px; margin: 0; }
+  .cartera-modal .cartera-account-state .cartera-status-vencida { color: #b42318; }
+  .cartera-modal .cartera-account-state .cartera-status-pendiente { color: #805200; }
+  .cartera-modal .cartera-account-state .cartera-status-abonada { color: #245b9c; }
+  .cartera-modal .cartera-account-state .cartera-status-pagada { color: #087858; }
+  .cartera-modal .cartera-account-summary:has(.cartera-account-state .cartera-status-pagada) > .cartera-account-balance { background: #e9f8ef !important; border-color: #c2e5d2; border-left-color: #159a75; }
+  .cartera-modal .cartera-account-summary:has(.cartera-account-state .cartera-status-pagada) > .cartera-account-balance strong { color: #087858 !important; }
+  .cartera-modal .cartera-details-grid,
+  .cartera-modal .cartera-payment-panel,
+  .cartera-modal .cartera-history-panel {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #d3e3dd;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(24, 62, 52, .045);
+  }
+  .cartera-modal .cartera-details-grid { grid-template-columns: minmax(180px, 220px) minmax(0, 1fr) auto; gap: 10px; border-left: 3px solid #0f766e; }
+  .cartera-modal .cartera-details-grid > label,
+  .cartera-modal .cartera-payment-grid > label { min-width: 0; }
+  .cartera-modal .cartera-details-grid textarea,
+  .cartera-modal .cartera-payment-grid input,
+  .cartera-modal .cartera-payment-grid > label > .cartera-select-mejorado > .cartera-select-trigger,
+  .cartera-modal .cartera-calendar-trigger {
+    border-color: #bcd4cb;
+    background: #fbfdfc;
+    color: #243e35;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .cartera-modal .cartera-details-grid textarea { min-height: 48px; line-height: 1.4; display: block; }
+  .cartera-modal .cartera-payment-grid input,
+  .cartera-modal .cartera-payment-grid > label > .cartera-select-mejorado > .cartera-select-trigger,
+  .cartera-modal .cartera-calendar-trigger { height: 38px; min-height: 38px; }
+  .cartera-modal .cartera-calendar-value { font-size: 11px; }
+  .cartera-modal .cartera-payment-grid .cartera-select-option { font-size: 12px; }
+  .cartera-modal .cartera-details-grid textarea:focus,
+  .cartera-modal .cartera-payment-grid input:focus { border-color: #159a75; box-shadow: 0 0 0 3px rgba(15,118,110,.12); }
+  .cartera-modal .cartera-payment-panel { border-left: 3px solid #159a75; }
+  .cartera-modal .cartera-section-title { align-items: center; margin-bottom: 12px; padding-bottom: 9px; border-bottom: 1px solid #e0ebe7; flex-wrap: wrap; }
+  .cartera-modal .cartera-section-title span { color: #0f766e; font-size: 9px; letter-spacing: .09em; }
+  .cartera-modal .cartera-section-title h3 { font-size: 16px; line-height: 1.3; color: #17483f; font-weight: 800; }
+  .cartera-modal .cartera-section-title small { color: #50665e; font-size: 11px; }
+  .cartera-modal .cartera-payment-grid { grid-template-columns: minmax(130px, .85fr) minmax(145px, .95fr) minmax(0, 1.1fr) minmax(0, 1.2fr); gap: 10px; }
+  .cartera-modal .cartera-payment-actions { margin-top: 12px; flex-wrap: wrap; gap: 8px; }
+  .cartera-modal .cartera-save-btn,
+  .cartera-modal .cartera-register-payment,
+  .cartera-modal .cartera-pay-all { min-height: 36px; font-size: 11px; padding: 0 13px; font-weight: 800; }
+  .cartera-modal .cartera-save-btn { background: #eef8f4; border-color: #82b9a9; }
+  .cartera-modal .cartera-register-payment { background: #0f766e; border-color: #0f766e; }
+  .cartera-modal .cartera-pay-all { background: #e7f5ef; border-color: #a5cfc0; }
+  .cartera-modal .cartera-register-payment:hover:not(:disabled) { background: #0b5d58; }
+  .cartera-modal .cartera-pay-all:hover:not(:disabled) { background: #d6eee4; }
+  .cartera-modal button:disabled { opacity: .55; cursor: not-allowed; }
+  .cartera-modal button:focus-visible { outline: 2px solid #159a75; outline-offset: 2px; }
+  .cartera-modal .cartera-modal-header button:focus-visible { outline-color: #fff; }
+  .cartera-modal .cartera-history-table-wrap { border: 1px solid #d3e3dd; border-radius: 8px; }
+  .cartera-modal .cartera-history-table { min-width: 700px; }
+  .cartera-modal .cartera-history-table thead,
+  .cartera-modal .cartera-history-table th { background: #0f766e; color: #fff; }
+  .cartera-modal .cartera-history-table th { font-size: 10px; padding: 10px 11px; }
+  .cartera-modal .cartera-history-table td { font-size: 11px; color: #344f45; padding: 10px 11px; }
+  .cartera-modal .cartera-history-table td strong { color: #087858; font-weight: 800; }
+  .cartera-modal .cartera-history-table tbody tr:nth-child(even) { background: #f5faf8; }
+  .cartera-modal .cartera-history-table tbody tr:hover { background: #edf7f3; }
+  .cartera-modal .cartera-history-table .cartera-empty { font-size: 11px !important; color: #50665e !important; }
+  @media (max-width: 900px) {
+    .cartera-modal .cartera-account-summary,
+    .cartera-modal .cartera-payment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .cartera-modal .cartera-details-grid { grid-template-columns: minmax(0, 1fr); }
+    .cartera-modal .cartera-modal-body { padding: 10px; }
+    .cartera-modal .cartera-save-btn { width: 100%; }
+  }
+  @media (max-width: 480px) {
+    .cartera-modal-overlay { padding: 8px; }
+    .cartera-modal { max-height: calc(100vh - 16px); }
+    .cartera-modal .cartera-modal-header { flex-wrap: wrap; gap: 6px; }
+    .cartera-modal .cartera-modal-header-actions { margin-left: auto; }
+    .cartera-modal .cartera-account-summary,
+    .cartera-modal .cartera-payment-grid { grid-template-columns: minmax(0, 1fr); }
+    .cartera-modal .cartera-payment-actions > button { flex: 1 1 auto; }
+  }
+}

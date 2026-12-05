@@ -1220,7 +1220,7 @@
 
 
 .productos-form-save:hover {
-  background: #4acda8;
+  background: #cd554a;
 }
 
 
@@ -1582,4 +1582,205 @@ tr:hover {
     justify-self: end;
   }
 
+}
+
+/* Productos: ficha de registro seleccionado, acciones propias del modulo. */
+.productos-form-modal > fieldset.productos-form-body {
+  border: 0;
+  margin: 0;
+  min-inline-size: 0;
+  box-sizing: border-box;
+}
+.productos-form-modal-edicion {
+  display: flex;
+  flex-direction: column;
+}
+.productos-form-modal-edicion .productos-form-header {
+  flex: 0 0 auto;
+}
+.productos-form-modal-edicion .productos-form-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+.productos-form-modal-edicion .productos-form-actions {
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  border-top: 1px solid #dbe7e3;
+  background: #fff;
+}
+.productos-form-record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-right: auto;
+}
+.productos-form-record-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+}
+.productos-form-record-actions img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+.productos-form-record-state {
+  border: 1px solid #b8dcd4;
+  background: #effaf6;
+  color: #0f766e;
+}
+.productos-form-record-delete {
+  border: 1px solid #efc1c1;
+  background: #fff3f3;
+  color: #b42318;
+}
+.productos-form-modal-edicion .productos-form-save {
+  padding: 0 14px;
+  background: #0f766e;
+  color: #fff;
+}
+.productos-form-modal-edicion .productos-form-save:hover {
+  background: #115e59;
+}
+.productos-form-modal-edicion button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.productos-form-modal-edicion fieldset:disabled input,
+.productos-form-modal-edicion fieldset:disabled select,
+.productos-form-modal-edicion fieldset:disabled textarea {
+  color: #334155;
+  opacity: 1;
+}
+.productos-table tbody tr:focus-visible,
+.productos-search-modal-table tbody tr:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: -2px;
+}
+@media (max-width: 600px) {
+  .productos-form-modal-edicion .productos-form-actions {
+    padding: 8px 12px;
+  }
+  .productos-form-record-actions {
+    flex: 1 1 100%;
+  }
+}
+
+
+/* Productos: ficha principal independiente, sin ventana emergente. */
+.productos-module .productos-title-bar {
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px clamp(12px, 3vw, 48px) 10px 70px;
+}
+.productos-main-toolbar {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.productos-module .productos-main-form {
+  width: min(1600px, calc(100% - 32px));
+  margin: 18px auto 16px;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border: 1px solid #dbe7e3;
+  box-shadow: 0 8px 26px rgba(15, 23, 42, .10);
+}
+.productos-main-form .productos-form-header {
+  min-height: 48px;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  padding: 9px 16px;
+}
+.productos-module .productos-main-form .productos-form-body {
+  flex: 1 1 auto;
+  max-height: none;
+  min-height: 0;
+  min-width: 0;
+  overflow: visible;
+  padding: 20px;
+}
+.productos-main-form .productos-form-actions {
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  border-top: 1px solid #dbe7e3;
+  background: #fff;
+}
+.productos-main-form .productos-form-save {
+  background: #e9edec;
+  color: #fff;
+  padding: 0 14px;
+}
+.productos-main-form .productos-form-save:hover { background: #56afa5; }
+.productos-main-form button:disabled { opacity: .5; cursor: not-allowed; }
+.productos-main-form .productos-form-cancel {
+  border-color: #e6d9dc;
+  color: #b42318;
+}
+.productos-module .productos-main-list {
+  width: min(1600px, calc(100% - 32px));
+  margin: 0 auto 30px;
+  box-sizing: border-box;
+}
+.productos-main-list > summary { cursor: pointer; list-style: none; }
+.productos-main-list > summary::-webkit-details-marker { display: none; }
+.productos-main-list .productos-list-toggle { font-size: 20px; color: #0f766e; }
+.productos-main-list[open] .productos-list-toggle { transform: rotate(180deg); }
+@media (max-width: 700px) {
+  .productos-module .productos-title-bar { padding: 8px 12px 8px 70px; }
+  .productos-main-toolbar { justify-content: flex-start; gap: 5px; }
+  .productos-main-toolbar .productos-work-btn { width: 34px; height: 34px; }
+  .productos-module .productos-main-form .productos-form-body { padding: 12px; }
+  .productos-module .productos-main-form, .productos-module .productos-main-list { width: calc(100% - 16px); }
+}
+
+/* Productos: reservar el espacio del menu fijo y del buscador global.
+   No se modifican los componentes ni los estilos de otros modulos. */
+.productos-module .productos-title-left {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.productos-module .productos-title-info h2 {
+  white-space: nowrap;
+}
+@media (min-width: 961px) and (max-width: 1320px) {
+  .productos-module .productos-title-left { min-height: 44px; }
+  .productos-module .productos-main-toolbar { flex: 0 0 100%; }
+}
+@media (max-width: 960px) {
+  .productos-module .productos-title-bar { padding-top: 64px; }
+}
+
+
+/* WEBBUYS: cabecera fija del buscador de productos */
+@media screen {
+  .productos-search-modal {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .productos-search-modal > .productos-search-modal-header,
+  .productos-search-modal > .productos-search-modal-filters {
+    flex: 0 0 auto;
+  }
+
+  .productos-search-modal > .productos-search-modal-table-wrap {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .productos-search-modal .productos-search-modal-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #218476;
+  }
 }

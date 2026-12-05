@@ -1,0 +1,5 @@
+{
+    "editor.colorDecorators": true,
+    "editor.colorDecoratorsLimit": 10000,
+    "editor.defaultColorDecorators": "always"
+}

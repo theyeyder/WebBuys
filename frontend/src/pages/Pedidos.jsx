@@ -6178,6 +6178,8 @@ export default function Pedidos() {
                   <button
                     type="button"
                     className="pedidos-save-btn"
+                    data-tooltip={guardando ? "Guardando..." : modoEdicion ? "Guardar cambios" : "Guardar borrador"}
+                    aria-label={guardando ? "Guardando pedido" : modoEdicion ? "Guardar cambios" : "Guardar borrador"}
                     disabled={
                       guardando
                     }
@@ -6192,12 +6194,6 @@ export default function Pedidos() {
                       }
                       alt=""
                     />
-
-                    {guardando
-                      ? "Guardando..."
-                      : modoEdicion
-                        ? "Guardar cambios"
-                        : "Guardar borrador"}
 
                   </button>
 

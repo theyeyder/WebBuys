@@ -198,7 +198,11 @@ const OPCIONES_PRESENTACION = [
 
 export default function Productos() {
 
-  const { usuario } = useAuth();
+  const { usuario, puede } = useAuth();
+  const puedeCrear = puede("productos", "crear");
+  const puedeEditar = puede("productos", "editar");
+  const puedeCambiarEstado = puede("productos", "cambiarEstado");
+  const puedeEliminar = puede("productos", "eliminar");
 
   const [
     productos,
@@ -220,10 +224,7 @@ export default function Productos() {
     setModoEdicion,
   ] = useState(false);
 
-  const [
-    mostrarFormulario,
-    setMostrarFormulario,
-  ] = useState(false);
+  const inicioFichaRef = useRef(false);
 
   const [
     form,
@@ -377,6 +378,14 @@ export default function Productos() {
 
   }, []);
 
+  // La ficha es la pantalla principal; cargar el consecutivo al entrar.
+  useEffect(() => {
+    if (puedeCrear && !inicioFichaRef.current) {
+      inicioFichaRef.current = true;
+      nuevoProducto();
+    }
+  }, [puedeCrear]);
+
 
   useAutoRefresh(
     () =>
@@ -417,46 +426,37 @@ export default function Productos() {
      NUEVO PRODUCTO
   ========================================= */
 
-  async function nuevoProducto() {
+  async function reiniciarFicha() {
+    setModalBuscarAbierto(false);
+    setProductoSeleccionado(null);
+    setModoEdicion(false);
+    setNuevoSabor("");
+    setForm({ ...FORM_INICIAL });
 
+    if (!puedeCrear) return;
     try {
-
-      setProductoSeleccionado(
-        null
-      );
-
-      setModoEdicion(false);
-
-      setMensaje("");
-      setError("");
-
-      setNuevoSabor("");
-
-      const data =
-        await obtenerSiguienteCodigoProducto();
-
-      setForm({
-        ...FORM_INICIAL,
-
-        codigo:
-          data?.codigo || "",
-      });
-
-      setMostrarFormulario(
-        true
-      );
-
+      const data = await obtenerSiguienteCodigoProducto();
+      setForm({ ...FORM_INICIAL, codigo: data?.codigo || "" });
     } catch (err) {
-
       setError(
         err?.response?.data?.mensaje ||
         "No fue posible obtener el siguiente código."
       );
-
     }
-
   }
 
+  async function nuevoProducto() {
+    if (!puedeCrear || guardando) return;
+    setGuardando(true);
+    setMensaje("");
+    setError("");
+    try {
+      await reiniciarFicha();
+      window.scrollTo({ top: 0 });
+    } finally {
+      setGuardando(false);
+    }
+  }
 
   /* =========================================
      EDITAR PRODUCTO
@@ -466,10 +466,12 @@ export default function Productos() {
     producto
   ) {
 
-    if (!producto) {
+    if (!producto?._id || guardando) {
       return;
     }
 
+    setModalBuscarAbierto(false);
+    setFiltroBuscar("");
 
     setProductoSeleccionado(
       producto
@@ -565,33 +567,10 @@ export default function Productos() {
     });
 
 
-    setMostrarFormulario(
-      true
-    );
+    window.scrollTo({ top: 0 });
 
     setMensaje("");
     setError("");
-
-  }
-
-
-  function cerrarFormulario() {
-
-    setMostrarFormulario(
-      false
-    );
-
-    setProductoSeleccionado(
-      null
-    );
-
-    setModoEdicion(false);
-
-    setNuevoSabor("");
-
-    setForm(
-      FORM_INICIAL
-    );
 
   }
 
@@ -1054,6 +1033,12 @@ export default function Productos() {
 
   async function guardarProducto() {
 
+    if (guardando || (modoEdicion ? !puedeEditar : !puedeCrear)) return;
+    if (modoEdicion && !productoSeleccionado?._id) {
+      setError("Seleccione nuevamente el producto antes de guardar.");
+      return;
+    }
+
     if (!validarFormulario()) {
       return;
     }
@@ -1230,7 +1215,7 @@ export default function Productos() {
 
       await cargarProductos();
 
-      cerrarFormulario();
+      await reiniciarFicha();
 
 
     } catch (err) {
@@ -1255,7 +1240,9 @@ export default function Productos() {
 
   async function cambiarEstadoSeleccionado() {
 
-    if (!productoSeleccionado) {
+    if (!puedeCambiarEstado || guardando) return;
+
+    if (!productoSeleccionado?._id) {
 
       setError(
         "Seleccione primero un producto."
@@ -1267,6 +1254,8 @@ export default function Productos() {
 
     try {
 
+      setGuardando(true);
+
       const respuesta =
         await cambiarEstadoProducto(
           productoSeleccionado._id
@@ -1277,9 +1266,7 @@ export default function Productos() {
         "Estado actualizado correctamente."
       );
 
-      setProductoSeleccionado(
-        null
-      );
+      await reiniciarFicha();
 
       await cargarProductos();
 
@@ -1291,6 +1278,8 @@ export default function Productos() {
         "No fue posible cambiar el estado."
       );
 
+    } finally {
+      setGuardando(false);
     }
 
   }
@@ -1302,7 +1291,9 @@ export default function Productos() {
 
   async function eliminarSeleccionado() {
 
-    if (!productoSeleccionado) {
+    if (!puedeEliminar || guardando) return;
+
+    if (!productoSeleccionado?._id) {
 
       setError(
         "Seleccione primero un producto."
@@ -1325,6 +1316,8 @@ export default function Productos() {
 
     try {
 
+      setGuardando(true);
+
       await eliminarProducto(
         productoSeleccionado._id
       );
@@ -1333,9 +1326,7 @@ export default function Productos() {
         "Producto eliminado correctamente."
       );
 
-      setProductoSeleccionado(
-        null
-      );
+      await reiniciarFicha();
 
       await cargarProductos();
 
@@ -1347,6 +1338,8 @@ export default function Productos() {
         "No fue posible eliminar el producto."
       );
 
+    } finally {
+      setGuardando(false);
     }
 
   }
@@ -1461,6 +1454,7 @@ export default function Productos() {
 
   function abrirBuscarProductos() {
 
+    if (guardando) return;
     setFiltroBuscar("");
     setCampoBuscar("todos");
 
@@ -1897,29 +1891,7 @@ export default function Productos() {
 
         </div>
 
-      </div>
-
-
-      {/* PANEL LISTADO */}
-
-      <div className="productos-list-panel">
-
-        <div className="productos-list-header">
-
-          <div>
-
-            <h3>
-              Productos registrados
-            </h3>
-
-            <span>
-              {productos.length} productos
-            </span>
-
-          </div>
-
-
-          <div className="productos-list-actions">
+          <div className="productos-list-actions productos-main-toolbar">
 
 
             {/* NUEVO */}
@@ -1928,6 +1900,7 @@ export default function Productos() {
               type="button"
               className="productos-work-btn"
               onClick={nuevoProducto}
+              disabled={!puedeCrear || guardando}
               data-tooltip="Nuevo producto"
               aria-label="Nuevo producto"
             >
@@ -1948,7 +1921,7 @@ export default function Productos() {
                   productoSeleccionado
                 )
               }
-              disabled={!productoSeleccionado}
+              disabled={!productoSeleccionado || !puedeEditar || guardando}
               data-tooltip="Editar producto"
               aria-label="Editar producto"
             >
@@ -1967,7 +1940,7 @@ export default function Productos() {
               onClick={
                 cambiarEstadoSeleccionado
               }
-              disabled={!productoSeleccionado}
+              disabled={!productoSeleccionado || !puedeCambiarEstado || guardando}
               data-tooltip={
                 productoSeleccionado
                   ?.estado === "Activo"
@@ -1999,7 +1972,7 @@ export default function Productos() {
               type="button"
               className="productos-work-btn"
               onClick={eliminarSeleccionado}
-              disabled={!productoSeleccionado}
+              disabled={!productoSeleccionado || !puedeEliminar || guardando}
               data-tooltip="Eliminar producto"
               aria-label="Eliminar producto"
             >
@@ -2018,6 +1991,7 @@ export default function Productos() {
               onClick={
                 abrirBuscarProductos
               }
+              disabled={guardando}
               data-tooltip="Buscar producto"
               aria-label="Buscar producto"
             >
@@ -2046,191 +2020,48 @@ export default function Productos() {
               />
             </button>
 
+            <button
+              type="button"
+              className="productos-work-btn productos-toolbar-save"
+              onClick={guardarProducto}
+              disabled={guardando || (modoEdicion ? !puedeEditar : !puedeCrear)}
+              data-tooltip={modoEdicion ? "Guardar cambios" : "Guardar producto"}
+              aria-label={modoEdicion ? "Guardar cambios" : "Guardar producto"}
+            >
+              <img src={guardarIcon} alt="" />
+            </button>
+
           </div>
-
-        </div>
-
-
-        {/* TABLA */}
-
-        <div className="productos-table-wrap">
-
-          <table className="productos-table">
-
-            <thead>
-
-              <tr>
-                <th>Código</th>
-                <th>Producto</th>
-                <th>Categoría</th>
-                <th>Tipo venta</th>
-                <th>Unidad</th>
-                <th>Precio venta</th>
-                <th>Estado</th>
-              </tr>
-
-            </thead>
-
-
-            <tbody>
-
-              {cargando ? (
-
-                <tr>
-
-                  <td
-                    colSpan="7"
-                    className="productos-table-empty"
-                  >
-                    Cargando productos...
-                  </td>
-
-                </tr>
-
-              ) : productos.length === 0 ? (
-
-                <tr>
-
-                  <td
-                    colSpan="7"
-                    className="productos-table-empty"
-                  >
-                    No hay productos registrados.
-                  </td>
-
-                </tr>
-
-              ) : (
-
-                productos.map(
-                  (producto) => (
-
-                    <tr
-                      key={
-                        producto._id
-                      }
-                      className={
-                        productoSeleccionado
-                          ?._id ===
-                        producto._id
-                          ? "selected"
-                          : ""
-                      }
-                      onClick={() =>
-                        setProductoSeleccionado(
-                          producto
-                        )
-                      }
-                    >
-
-                      <td>
-                        <strong className="productos-code">
-                          {producto.codigo}
-                        </strong>
-                      </td>
-
-
-                      <td>
-                        <strong>
-                          {producto.nombre}
-                        </strong>
-                      </td>
-
-
-                      <td>
-                        {producto.categoria
-                          ?.nombre ||
-                          "Sin categoría"}
-                      </td>
-
-
-                      <td>
-                        {producto.tipoVenta === "Peso"
-                          ? "Por peso"
-                          : "Por unidad"}
-                      </td>
-
-
-                      <td>
-                        {producto.unidad || "—"}
-                      </td>
-
-
-                      <td>
-                        <strong className="productos-price">
-                          {formatearMoneda(
-                            producto.precioVenta
-                          )}
-                        </strong>
-                      </td>
-
-
-                      <td>
-
-                        <span
-                          className={
-                            producto.estado ===
-                            "Activo"
-                              ? "productos-status active"
-                              : "productos-status inactive"
-                          }
-                        >
-                          {producto.estado}
-                        </span>
-
-                      </td>
-
-                    </tr>
-
-                  )
-                )
-
-              )}
-
-            </tbody>
-
-          </table>
-
-        </div>
 
       </div>
 
 
-      {/* MODAL NUEVO / EDITAR */}
+      {/* FICHA PRINCIPAL DE PRODUCTOS */}
 
-      {mostrarFormulario && (
-
-        <div
-          className="productos-form-overlay"
-        >
-
-          <div className="productos-form-modal">
+          <div className={`productos-form-modal productos-main-form${modoEdicion ? " productos-form-modal-edicion" : ""}`}>
 
             <div className="productos-form-header">
 
               <h3>
                 {modoEdicion
-                  ? "Editar producto"
-                  : "Nuevo producto"}
+                  ? `${puedeEditar ? "Editar" : "Consultar"} producto · ${form.codigo}`
+                  : puedeCrear ? "Nuevo producto" : "Consultar productos"}
               </h3>
 
 
-              <button
-                type="button"
-                onClick={
-                  cerrarFormulario
-                }
-              >
-                <img
-                  src={cerrarIcon}
-                  alt=""
-                />
-              </button>
+              {modoEdicion && productoSeleccionado && (
+                <span className={`productos-status ${productoSeleccionado.estado === "Activo" ? "active" : "inactive"}`}>
+                  {productoSeleccionado.estado}
+                </span>
+              )}
 
             </div>
 
 
-            <div className="productos-form-body">
+            <fieldset
+              className="productos-form-body"
+              disabled={guardando || (modoEdicion ? !puedeEditar : !puedeCrear)}
+            >
 
 
               {/* DATOS GENERALES */}
@@ -2271,7 +2102,6 @@ export default function Productos() {
                         cambiarCampo
                       }
                       placeholder="Ej. Queso Campesino"
-                      autoFocus
                     />
 
                   </label>
@@ -3011,51 +2841,168 @@ export default function Productos() {
 
               </div>
 
-            </div>
+            </fieldset>
 
 
-            {/* FOOTER MODAL */}
-
-            <div className="productos-form-actions">
-
-              <button
-                type="button"
-                className="productos-form-cancel"
-                onClick={
-                  cerrarFormulario
-                }
-              >
-                Cancelar
-              </button>
-
-
-              <button
-                type="button"
-                className="productos-form-save"
-                onClick={
-                  guardarProducto
-                }
-                disabled={
-                  guardando
-                }
-              >
-
-                <img
-                  src={guardarIcon}
-                  alt=""
-                />
-
-                Guardar
-
-              </button>
-
-            </div>
 
           </div>
 
+      {/* Listado general disponible sin sustituir la ficha principal. */}
+      <details className="productos-list-panel productos-main-list">
+        <summary className="productos-list-header">
+          <div>
+            <h3>Productos registrados</h3>
+            <span>{productos.length} productos · Doble clic para abrir la ficha</span>
+          </div>
+          <span className="productos-list-toggle" aria-hidden="true">▾</span>
+        </summary>
+        {/* TABLA */}
+
+        <div className="productos-table-wrap">
+
+          <table className="productos-table">
+
+            <thead>
+
+              <tr>
+                <th>Código</th>
+                <th>Producto</th>
+                <th>Categoría</th>
+                <th>Tipo venta</th>
+                <th>Unidad</th>
+                <th>Precio venta</th>
+                <th>Estado</th>
+              </tr>
+
+            </thead>
+
+
+            <tbody>
+
+              {cargando ? (
+
+                <tr>
+
+                  <td
+                    colSpan="7"
+                    className="productos-table-empty"
+                  >
+                    Cargando productos...
+                  </td>
+
+                </tr>
+
+              ) : productos.length === 0 ? (
+
+                <tr>
+
+                  <td
+                    colSpan="7"
+                    className="productos-table-empty"
+                  >
+                    No hay productos registrados.
+                  </td>
+
+                </tr>
+
+              ) : (
+
+                productos.map(
+                  (producto) => (
+
+                    <tr
+                      key={
+                        producto._id
+                      }
+                      className={
+                        productoSeleccionado
+                          ?._id ===
+                        producto._id
+                          ? "selected"
+                          : ""
+                      }
+                      onDoubleClick={() => abrirEditarProducto(producto)}
+                      tabIndex={0}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          abrirEditarProducto(producto);
+                        }
+                      }}
+                      title="Doble clic para abrir el producto"
+                    >
+
+                      <td>
+                        <strong className="productos-code">
+                          {producto.codigo}
+                        </strong>
+                      </td>
+
+
+                      <td>
+                        <strong>
+                          {producto.nombre}
+                        </strong>
+                      </td>
+
+
+                      <td>
+                        {producto.categoria
+                          ?.nombre ||
+                          "Sin categoría"}
+                      </td>
+
+
+                      <td>
+                        {producto.tipoVenta === "Peso"
+                          ? "Por peso"
+                          : "Por unidad"}
+                      </td>
+
+
+                      <td>
+                        {producto.unidad || "—"}
+                      </td>
+
+
+                      <td>
+                        <strong className="productos-price">
+                          {formatearMoneda(
+                            producto.precioVenta
+                          )}
+                        </strong>
+                      </td>
+
+
+                      <td>
+
+                        <span
+                          className={
+                            producto.estado ===
+                            "Activo"
+                              ? "productos-status active"
+                              : "productos-status inactive"
+                          }
+                        >
+                          {producto.estado}
+                        </span>
+
+                      </td>
+
+                    </tr>
+
+                  )
+                )
+
+              )}
+
+            </tbody>
+
+          </table>
+
         </div>
 
-      )}
+      </details>
 
 
       {/* MODAL BUSCAR */}
@@ -3225,17 +3172,15 @@ export default function Productos() {
                           key={
                             producto._id
                           }
-                          onDoubleClick={() => {
-
-                            setProductoSeleccionado(
-                              producto
-                            );
-
-                            setModalBuscarAbierto(
-                              false
-                            );
-
+                          onDoubleClick={() => abrirEditarProducto(producto)}
+                          tabIndex={0}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              abrirEditarProducto(producto);
+                            }
                           }}
+                          title="Doble clic para abrir el producto"
                         >
 
                           <td>

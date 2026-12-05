@@ -69,7 +69,13 @@ const FORM_INICIAL = {
 
 export default function Categorias() {
 
-  const { usuario } = useAuth();
+  const { usuario, puede } = useAuth();
+  const puedeCrear = puede("categorias", "crear");
+  const puedeEditar = puede("categorias", "editar");
+  const puedeCambiarEstado = puede("categorias", "cambiarEstado");
+  const puedeEliminar = puede("categorias", "eliminar");
+  const puedeImprimir = puede("categorias", "imprimir");
+  const inicioFichaRef = useRef(false);
 
   const [
     categorias,
@@ -84,11 +90,6 @@ export default function Categorias() {
   const [
     modoEdicion,
     setModoEdicion,
-  ] = useState(false);
-
-  const [
-    mostrarFormulario,
-    setMostrarFormulario,
   ] = useState(false);
 
   const [
@@ -197,6 +198,12 @@ export default function Categorias() {
 
   }, []);
 
+  useEffect(() => {
+    if (inicioFichaRef.current || !puedeCrear) return;
+    inicioFichaRef.current = true;
+    nuevaCategoria();
+  }, [puedeCrear]);
+
 
   useAutoRefresh(
     () => cargarCategorias(),
@@ -234,6 +241,7 @@ export default function Categorias() {
   ========================================= */
 
   function cambiar(event) {
+    if (guardando || (modoEdicion ? !puedeEditar : !puedeCrear)) return;
 
     const {
       name,
@@ -250,293 +258,127 @@ export default function Categorias() {
   }
 
 
-  async function nuevaCategoria() {
-
-    try {
-
-      setCategoriaSeleccionada(
-        null
-      );
-
-      setModoEdicion(false);
-
-      setMensaje("");
-      setError("");
-
-      const data =
-        await obtenerSiguienteCodigoCategoria();
-
-      setForm({
-        ...FORM_INICIAL,
-
-        codigo:
-          data?.codigo || "",
-      });
-
-      setMostrarFormulario(true);
-
-    } catch (err) {
-
-      setError(
-        err?.response?.data?.mensaje ||
-        "No fue posible obtener el siguiente código."
-      );
-
-    }
-
-  }
-
-
-  function abrirEditarCategoria(
-    categoria
-  ) {
-
-    setCategoriaSeleccionada(
-      categoria
-    );
-
-    setModoEdicion(true);
-
-    setForm({
-      codigo:
-        categoria.codigo || "",
-
-      nombre:
-        categoria.nombre || "",
-
-      descripcion:
-        categoria.descripcion || "",
-
-      estado:
-        categoria.estado || "Activa",
-    });
-
-    setMostrarFormulario(true);
-
-    setMensaje("");
-    setError("");
-  }
-
-
-  function cerrarFormularioCategoria() {
-
-    setMostrarFormulario(false);
-
+  async function prepararNuevaCategoria() {
     setCategoriaSeleccionada(null);
-
     setModoEdicion(false);
-
     setForm(FORM_INICIAL);
+    if (!puedeCrear) return;
+    try {
+      const data = await obtenerSiguienteCodigoCategoria();
+      setForm({ ...FORM_INICIAL, codigo: data?.codigo || "" });
+    } catch (err) {
+      setError(err?.response?.data?.mensaje ||
+        "No fue posible obtener el siguiente código.");
+    }
   }
 
-
-  function cargarCategoriaSeleccionada(
-    categoria
-  ) {
-
-    setCategoriaSeleccionada(
-      categoria
-    );
-
-    setForm({
-      codigo:
-        categoria.codigo || "",
-
-      nombre:
-        categoria.nombre || "",
-
-      descripcion:
-        categoria.descripcion || "",
-
-      estado:
-        categoria.estado || "Activa",
-    });
-
-    setModoEdicion(true);
-
-    setModalBuscarAbierto(false);
-
-    setFiltroBuscar("");
-
-    setMensaje(
-      `Categoría ${categoria.codigo} cargada correctamente.`
-    );
-
-    setError("");
-
-  }
-
-
-  /* =========================================
-     GUARDAR
-  ========================================= */
-
-  async function guardarCategoria() {
-
+  async function nuevaCategoria() {
+    if (guardando || !puedeCrear) return;
+    setGuardando(true);
     setMensaje("");
     setError("");
+    setModalBuscarAbierto(false);
+    try {
+      await prepararNuevaCategoria();
+      window.scrollTo({ top: 0, behavior: "auto" });
+    } finally {
+      setGuardando(false);
+    }
+  }
 
+  function cargarCategoriaSeleccionada(categoria) {
+    if (guardando || !categoria?._id) return;
+    setCategoriaSeleccionada(categoria);
+    setForm({
+      codigo: categoria.codigo || "",
+      nombre: categoria.nombre || "",
+      descripcion: categoria.descripcion || "",
+      estado: categoria.estado || "Activa",
+    });
+    setModoEdicion(true);
+    setModalBuscarAbierto(false);
+    setFiltroBuscar("");
+    setMensaje("");
+    setError("");
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
 
+  function abrirEditarCategoria(categoria) {
+    if (!puedeEditar) return;
+    cargarCategoriaSeleccionada(categoria);
+  }
+
+  /* GUARDAR: se conserva el ID de la ficha cargada, no el de una fila pulsada. */
+  async function guardarCategoria() {
+    if (guardando || (modoEdicion ? !puedeEditar : !puedeCrear)) return;
+    if (modoEdicion && !categoriaSeleccionada?._id) return;
+    setMensaje("");
+    setError("");
     if (!form.nombre.trim()) {
-
-      setError(
-        "El nombre de la categoría es obligatorio."
-      );
-
+      setError("El nombre de la categoría es obligatorio.");
       return;
     }
-
-
+    setGuardando(true);
     try {
-
-      setGuardando(true);
-
-
       const datos = {
-        nombre:
-          form.nombre.trim(),
-
-        descripcion:
-          form.descripcion.trim(),
+        nombre: form.nombre.trim(),
+        descripcion: form.descripcion.trim(),
       };
-
-
-      if (
-        modoEdicion &&
-        categoriaSeleccionada?._id
-      ) {
-
-        await actualizarCategoria(
-          categoriaSeleccionada._id,
-          datos
-        );
-
-        setMensaje(
-          "Categoría actualizada correctamente."
-        );
-
+      if (modoEdicion) {
+        await actualizarCategoria(categoriaSeleccionada._id, datos);
+        setMensaje("Categoría actualizada correctamente.");
       } else {
-
-        await crearCategoria(
-          datos
-        );
-
-        setMensaje(
-          "Categoría creada correctamente."
-        );
-
+        await crearCategoria(datos);
+        setMensaje("Categoría creada correctamente.");
       }
-
-
+      await prepararNuevaCategoria();
       await cargarCategorias();
-
-      setCategoriaSeleccionada(
-        null
-      );
-
-      setModoEdicion(false);
-
-      setMostrarFormulario(false);
-
-
-      const siguiente =
-        await obtenerSiguienteCodigoCategoria();
-
-      setForm({
-        ...FORM_INICIAL,
-
-        codigo:
-          siguiente?.codigo || "",
-      });
-
-
     } catch (err) {
-
-      setError(
-        err?.response?.data?.mensaje ||
-        "No fue posible guardar la categoría."
-      );
-
+      setError(err?.response?.data?.mensaje ||
+        "No fue posible guardar la categoría.");
     } finally {
-
       setGuardando(false);
-
     }
-
   }
 
-
-  /* =========================================
-     ESTADO DIRECTO
-  ========================================= */
-
-  async function cambiarEstadoDirecto(
-    categoria
-  ) {
-
+  async function cambiarEstadoDirecto(categoria) {
+    if (guardando || !puedeCambiarEstado || !categoria?._id) return;
+    setGuardando(true);
+    setError("");
+    setMensaje("");
     try {
-
-      const respuesta =
-        await cambiarEstadoCategoria(
-          categoria._id
-        );
-
-      setMensaje(
-        respuesta?.mensaje ||
-        "Estado actualizado correctamente."
-      );
-
+      const respuesta = await cambiarEstadoCategoria(categoria._id);
+      const estado = respuesta?.categoria?.estado ||
+        (categoria.estado === "Activa" ? "Inactiva" : "Activa");
+      setCategoriaSeleccionada({ ...categoria, ...respuesta?.categoria, estado });
+      setForm(actual => ({ ...actual, estado }));
+      setMensaje(respuesta?.mensaje || "Estado actualizado correctamente.");
       await cargarCategorias();
-
     } catch (err) {
-
-      setError(
-        err?.response?.data?.mensaje ||
-        "No fue posible cambiar el estado."
-      );
-
+      setError(err?.response?.data?.mensaje ||
+        "No fue posible cambiar el estado.");
+    } finally {
+      setGuardando(false);
     }
-
   }
 
-
-  /* =========================================
-     ELIMINAR DIRECTO
-  ========================================= */
-
-  async function eliminarCategoriaDirecta(
-    categoria
-  ) {
-
-    const confirmar =
-      window.confirm(
-        `¿Deseas eliminar la categoría "${categoria.nombre}"?`
-      );
-
-    if (!confirmar) return;
-
-
+  async function eliminarCategoriaDirecta(categoria) {
+    if (guardando || !puedeEliminar || !categoria?._id) return;
+    if (!window.confirm(`¿Deseas eliminar la categoría "${categoria.nombre}"?`)) return;
+    setGuardando(true);
+    setError("");
+    setMensaje("");
     try {
-
-      await eliminarCategoria(
-        categoria._id
-      );
-
-      setMensaje(
-        "Categoría eliminada correctamente."
-      );
-
+      await eliminarCategoria(categoria._id);
+      setMensaje("Categoría eliminada correctamente.");
+      await prepararNuevaCategoria();
       await cargarCategorias();
-
     } catch (err) {
-
-      setError(
-        err?.response?.data?.mensaje ||
-        "No fue posible eliminar la categoría."
-      );
-
+      setError(err?.response?.data?.mensaje ||
+        "No fue posible eliminar la categoría.");
+    } finally {
+      setGuardando(false);
     }
-
   }
 
 
@@ -629,6 +471,7 @@ export default function Categorias() {
   ========================================= */
 
   function abrirBuscarCategorias() {
+    if (guardando) return;
 
     setFiltroBuscar("");
     setCampoBuscar("todos");
@@ -636,13 +479,13 @@ export default function Categorias() {
 
     setPosicionModal({
       x: Math.max(
-        20,
-        (window.innerWidth - 760) / 2
+        10,
+        (window.innerWidth - Math.min(760, window.innerWidth - 20)) / 2
       ),
 
       y: Math.max(
-        20,
-        (window.innerHeight - 500) / 2
+        10,
+        (window.innerHeight - Math.min(500, window.innerHeight - 20)) / 2
       ),
     });
 
@@ -806,6 +649,7 @@ export default function Categorias() {
   ========================================= */
 
   function imprimirCategorias() {
+    if (!puedeImprimir) return;
 
     if (!categorias.length) {
 
@@ -1057,25 +901,7 @@ export default function Categorias() {
 
         </div>
 
-      </div>
-
-
-      {/* PANEL PRINCIPAL */}
-
-      <div className="categorias-list-panel">
-
-        <div className="categorias-list-header">
-
-          <div>
-            <h3>Categorías registradas</h3>
-
-            <span>
-              {categorias.length} categorías
-            </span>
-          </div>
-
-
-          <div className="categorias-list-actions">
+          <div className="categorias-list-actions categorias-main-toolbar">
 
             {/* NUEVA */}
 
@@ -1083,6 +909,7 @@ export default function Categorias() {
               type="button"
               className="categorias-work-btn"
               onClick={nuevaCategoria}
+              disabled={guardando || !puedeCrear}
               data-tooltip="Nueva categoría"
               aria-label="Nueva categoría"
             >
@@ -1103,7 +930,7 @@ export default function Categorias() {
                   categoriaSeleccionada
                 )
               }
-              disabled={!categoriaSeleccionada}
+              disabled={guardando || !categoriaSeleccionada || !puedeEditar}
               data-tooltip="Editar categoría"
               aria-label="Editar categoría"
             >
@@ -1124,7 +951,7 @@ export default function Categorias() {
                   categoriaSeleccionada
                 )
               }
-              disabled={!categoriaSeleccionada}
+              disabled={guardando || !categoriaSeleccionada || !puedeCambiarEstado}
               data-tooltip={
                 categoriaSeleccionada?.estado === "Activa"
                   ? "Desactivar categoría"
@@ -1157,7 +984,7 @@ export default function Categorias() {
                   categoriaSeleccionada
                 )
               }
-              disabled={!categoriaSeleccionada}
+              disabled={guardando || !categoriaSeleccionada || !puedeEliminar}
               data-tooltip="Eliminar categoría"
               aria-label="Eliminar categoría"
             >
@@ -1174,6 +1001,7 @@ export default function Categorias() {
               type="button"
               className="categorias-work-btn"
               onClick={abrirBuscarCategorias}
+              disabled={guardando}
               data-tooltip="Buscar categoría"
               aria-label="Buscar categoría"
             >
@@ -1190,7 +1018,7 @@ export default function Categorias() {
               type="button"
               className="categorias-work-btn"
               onClick={imprimirCategorias}
-              disabled={!categorias.length}
+              disabled={!categorias.length || !puedeImprimir}
               data-tooltip="Imprimir categorías"
               aria-label="Imprimir categorías"
             >
@@ -1200,11 +1028,68 @@ export default function Categorias() {
               />
             </button>
 
+            <button
+              type="button"
+              className="categorias-work-btn categorias-toolbar-save"
+              onClick={guardarCategoria}
+              disabled={guardando || (modoEdicion ? !puedeEditar : !puedeCrear)}
+              data-tooltip={modoEdicion ? "Guardar cambios" : "Guardar categoría"}
+              aria-label={modoEdicion ? "Guardar cambios" : "Guardar categoría"}
+            >
+              <img src={guardarIcon} alt="" />
+            </button>
           </div>
+      </div>
 
+      {/* FICHA PRINCIPAL DE CATEGORÍAS */}
+      <div className="categorias-form-modal categorias-main-form">
+        <div className="categorias-form-header">
+          <h3>
+            {modoEdicion
+              ? `${puedeEditar ? "Editar" : "Consultar"} categoría · ${form.codigo}`
+              : puedeCrear ? "Nueva categoría" : "Consultar categorías"}
+          </h3>
+          {categoriaSeleccionada && (
+            <span className={`categorias-status ${form.estado === "Activa" ? "active" : "inactive"}`}>
+              {form.estado}
+            </span>
+          )}
         </div>
+        <fieldset
+          className="categorias-form-body"
+          disabled={guardando || (modoEdicion ? !puedeEditar : !puedeCrear)}
+        >
+          <h4 className="categorias-form-section-title">Datos generales</h4>
+          <label>
+            Código
+            <input value={form.codigo} readOnly />
+          </label>
+          <label>
+            Nombre de categoría *
+            <input name="nombre" value={form.nombre} onChange={cambiar} placeholder="Ej. Quesos" />
+          </label>
+          <label>
+            Estado
+            <select value={form.estado} disabled>
+              <option value="Activa">Activa</option>
+              <option value="Inactiva">Inactiva</option>
+            </select>
+          </label>
+          <label className="categorias-form-description">
+            Descripción
+            <textarea name="descripcion" value={form.descripcion} onChange={cambiar} placeholder="Descripción de la categoría" />
+          </label>
+        </fieldset>
+      </div>
 
-
+      <details className="categorias-list-panel categorias-main-list">
+        <summary className="categorias-list-header">
+          <div>
+            <h3>Categorías registradas</h3>
+            <span>{categorias.length} categorías · Doble clic para abrir la ficha</span>
+          </div>
+          <span className="categorias-list-toggle" aria-hidden="true">▾</span>
+        </summary>
         {/* TABLA */}
 
         <div className="categorias-table-wrap">
@@ -1260,11 +1145,14 @@ export default function Categorias() {
                         ? "selected"
                         : ""
                     }
-                    onClick={() =>
-                      setCategoriaSeleccionada(
-                        categoria
-                      )
-                    }
+                    tabIndex={0}
+                    onDoubleClick={() => cargarCategoriaSeleccionada(categoria)}
+                    onKeyDown={event => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        cargarCategoriaSeleccionada(categoria);
+                      }
+                    }}
                   >
 
                     <td>
@@ -1319,131 +1207,7 @@ export default function Categorias() {
 
         </div>
 
-      </div>
-
-
-      {/* MODAL NUEVA / EDITAR */}
-
-      {mostrarFormulario && (
-
-        <div
-          className="categorias-form-overlay"
-        >
-
-          <div className="categorias-form-modal">
-
-            <div className="categorias-form-header">
-
-              <h3>
-                {modoEdicion
-                  ? "Editar categoría"
-                  : "Nueva categoría"}
-              </h3>
-
-
-              <button
-                type="button"
-                onClick={
-                  cerrarFormularioCategoria
-                }
-              >
-                <img
-                  src={cerrarIcon}
-                  alt=""
-                />
-              </button>
-
-            </div>
-
-
-            <div className="categorias-form-body">
-
-              <label>
-                Código
-
-                <input
-                  value={form.codigo}
-                  readOnly
-                />
-              </label>
-
-
-              <label>
-                Nombre de categoría *
-
-                <input
-                  name="nombre"
-                  value={form.nombre}
-                  onChange={cambiar}
-                  placeholder="Ej. Quesos"
-                  autoFocus
-                />
-              </label>
-
-
-              <label>
-                Descripción
-
-                <textarea
-                  name="descripcion"
-                  value={form.descripcion}
-                  onChange={cambiar}
-                  placeholder="Descripción de la categoría"
-                />
-              </label>
-
-
-              <label>
-                Estado
-
-                <select
-                  value={form.estado}
-                  disabled
-                >
-                  <option value="Activa">
-                    Activa
-                  </option>
-
-                  <option value="Inactiva">
-                    Inactiva
-                  </option>
-                </select>
-
-              </label>
-
-            </div>
-
-
-            <div className="categorias-form-actions">
-
-              <button
-                type="button"
-                className="categorias-form-cancel"
-                onClick={
-                  cerrarFormularioCategoria
-                }
-              >
-                Cancelar
-              </button>
-
-
-              <button
-                type="button"
-                className="categorias-form-save"
-                onClick={guardarCategoria}
-                disabled={guardando}
-              >
-                Guardar
-              </button>
-
-            </div>
-
-          </div>
-
-        </div>
-
-      )}
-
+      </details>
 
       {/* MODAL BUSCAR */}
 
@@ -1455,11 +1219,8 @@ export default function Categorias() {
             ref={modalBuscarRef}
             className="categorias-search-modal"
             style={{
-              left:
-                posicionModal.x,
-
-              top:
-                posicionModal.y,
+              left: posicionModal.x,
+              top: posicionModal.y,
             }}
           >
 
@@ -1612,11 +1373,14 @@ export default function Categorias() {
                           key={
                             categoria._id
                           }
-                          onDoubleClick={() =>
-                            cargarCategoriaSeleccionada(
-                              categoria
-                            )
-                          }
+                          tabIndex={0}
+                          onDoubleClick={() => cargarCategoriaSeleccionada(categoria)}
+                          onKeyDown={event => {
+                            if (event.key === "Enter") {
+                              event.preventDefault();
+                              cargarCategoriaSeleccionada(categoria);
+                            }
+                          }}
                         >
 
                           <td>

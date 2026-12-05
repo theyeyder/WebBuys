@@ -4775,3 +4775,423 @@
 
 }
 
+
+
+/* WEBBUYS: mejora visual de Gestionar entrega V13.
+   Estilos exclusivos de la ventana de detalle, solo en pantalla. */
+@media screen {
+  .entregas-modal {
+    background: #eff5f2;
+    border-color: #c9e0d8;
+    box-shadow: 0 24px 65px rgba(15, 45, 37, 0.25);
+  }
+
+  /* Cabecera compacta: el scroll pertenece al cuerpo del modal. */
+  .entregas-modal > .entregas-modal-header {
+    box-sizing: border-box;
+    min-height: 48px;
+    padding: 7px 14px;
+    background: linear-gradient(120deg, #0f766e, #008f78 60%, #19a5ab);
+    box-shadow: 0 2px 8px rgba(15, 76, 65, 0.14);
+  }
+
+  .entregas-modal > .entregas-modal-header > div {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+    min-width: 0;
+  }
+
+  .entregas-modal .entregas-modal-header span {
+    color: #e2f8f4;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  .entregas-modal .entregas-modal-header h2 {
+    margin: 0;
+    color: #ffffff;
+    font-size: 18px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .entregas-modal .entregas-modal-header-close {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 8px;
+    padding: 4px;
+    box-sizing: border-box;
+  }
+
+  .entregas-modal .entregas-modal-header-close img {
+    width: 24px;
+    height: 24px;
+  }
+
+  .entregas-modal > .entregas-modal-body {
+    background: #eff5f2;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: max-content;
+    align-content: start;
+  }
+
+  /* Informacion del cliente y despacho. */
+  .entregas-modal .entregas-detail-client {
+    gap: 9px;
+  }
+
+  .entregas-modal .entregas-detail-client > div {
+    background: #ffffff;
+    border: 1px solid #cfe3dc;
+    border-left: 3px solid #159a75;
+    border-radius: 9px;
+    padding: 10px 12px;
+  }
+
+  .entregas-modal .entregas-detail-client > div:first-child {
+    background: #e7f6ef;
+    border-color: #add9c9;
+    border-left-color: #0f766e;
+  }
+
+  .entregas-modal .entregas-detail-client > div:last-child {
+    background: #edf4fc;
+    border-color: #c8d9ef;
+    border-left-color: #467bb5;
+  }
+
+  .entregas-modal .entregas-detail-client span,
+  .entregas-modal .entregas-preparation label > span,
+  .entregas-modal .entregas-observations > span {
+    color: #365b50;
+    font-size: 10px;
+    letter-spacing: 0.035em;
+    margin-bottom: 5px;
+  }
+
+  .entregas-modal .entregas-detail-client strong {
+    color: #1d3d33;
+    font-size: 13px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .entregas-modal .entregas-detail-client > div:last-child strong {
+    color: #285987;
+  }
+
+  /* Repartidor, medio de pago y observaciones. */
+  .entregas-modal .entregas-preparation,
+  .entregas-modal .entregas-observations {
+    background: #ffffff;
+    border: 1px solid #cfe3dc;
+    border-radius: 10px;
+    padding: 12px;
+    box-sizing: border-box;
+  }
+
+  .entregas-modal .entregas-preparation select,
+  .entregas-modal .entregas-observations textarea {
+    border-color: #b7d3c9;
+    font-size: 13px;
+    color: #23443a;
+  }
+
+  .entregas-modal .entregas-preparation select:focus-visible,
+  .entregas-modal .entregas-observations textarea:focus-visible,
+  .entregas-modal .entregas-weight-field input:focus-visible {
+    border-color: #0f766e;
+    outline: 2px solid #9dd8c8;
+    outline-offset: 1px;
+  }
+
+  /* Productos: se conserva el scroll unico del modal. */
+  .entregas-modal .entregas-products-v4 {
+    border: 1px solid #b9d9ce;
+    border-radius: 10px;
+    background: #ffffff;
+    min-width: 0;
+  }
+
+  .entregas-modal .entregas-products-v4 .entregas-section-title {
+    background: #0f766e;
+    border-bottom: 1px solid #0d6a62;
+    border-radius: 9px 9px 0 0;
+    padding: 10px 13px;
+  }
+
+  .entregas-modal .entregas-section-title h3 {
+    color: #ffffff;
+    font-size: 13px;
+  }
+
+  .entregas-modal .entregas-section-title span {
+    color: #e1f7f1;
+    font-size: 11px;
+  }
+
+  .entregas-modal .entregas-products-v4-list {
+    padding: 8px !important;
+    box-sizing: border-box;
+    background: #f4f9f7 !important;
+    border-radius: 0 0 9px 9px;
+  }
+
+  .entregas-modal .entregas-products-v4-list > .entregas-product-v4-card {
+    border: 1px solid #d4e6df !important;
+    border-radius: 8px;
+    padding: 10px 12px !important;
+    min-height: 78px !important;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 2fr) !important;
+    background: #ffffff !important;
+  }
+
+  .entregas-modal .entregas-products-v4-list > .entregas-product-v4-card + .entregas-product-v4-card {
+    margin-top: 7px !important;
+  }
+
+  .entregas-modal .entregas-products-v4-list > .entregas-product-v4-card:hover {
+    border-color: #9ccfbe !important;
+    background: #f9fdfa !important;
+  }
+
+  .entregas-modal .entregas-product-v4-index {
+    background: #0f766e !important;
+    color: #ffffff !important;
+    font-size: 11px !important;
+  }
+
+  .entregas-modal .entregas-product-v4-main strong {
+    font-size: 13px !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .entregas-modal .entregas-product-v4-main small,
+  .entregas-modal .entregas-product-v4-data small {
+    color: #526e63 !important;
+    font-size: 10px !important;
+  }
+
+  .entregas-modal .entregas-product-v4-main em {
+    font-size: 9px !important;
+    background: #e5f5ed !important;
+  }
+
+  .entregas-modal .entregas-product-v4-data {
+    grid-template-columns: minmax(0, .65fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.15fr) !important;
+    gap: 10px !important;
+  }
+
+  .entregas-modal .entregas-product-v4-data > div > span:first-child {
+    color: #42665a !important;
+    font-size: 10px !important;
+  }
+
+  .entregas-modal .entregas-product-v4-data strong {
+    font-size: 13px !important;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .entregas-modal .entregas-product-v4-data .entregas-v4-no-aplica {
+    color: #60736b !important;
+    font-size: 11px !important;
+  }
+
+  .entregas-modal .entregas-product-v4-data .entregas-v4-subtotal {
+    color: #087858 !important;
+    font-size: 14px !important;
+  }
+
+  .entregas-modal .entregas-product-v4-data .entregas-price-rule-applied {
+    color: #087858 !important;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+
+  .entregas-modal .entregas-weight-field-v4 {
+    width: 100% !important;
+    max-width: 150px !important;
+  }
+
+  .entregas-modal .entregas-weight-field input {
+    border-color: #8dcbb6;
+    background: #f1fbf6;
+    color: #164b3b;
+    font-size: 13px;
+    height: 38px;
+  }
+
+  .entregas-modal .entregas-weight-field input:placeholder-shown:not(:disabled) {
+    border-color: #d9bd6e;
+    background: #fff9e8;
+  }
+
+  .entregas-modal .entregas-product-v4-data .entregas-weight-pending {
+    width: fit-content;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 5px 7px;
+    border: 1px solid #e6ca7c;
+    border-radius: 6px;
+    background: #fff4d5;
+    color: #79530a;
+    font-size: 10px;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+
+  .entregas-modal .entregas-preparation select:disabled,
+  .entregas-modal .entregas-observations textarea:disabled,
+  .entregas-modal .entregas-weight-field input:disabled {
+    background: #edf2ef;
+    color: #52675e;
+    border-color: #d2ded8;
+    cursor: not-allowed;
+  }
+
+  /* Resumen de valores y estado del pesaje. */
+  .entregas-modal .entregas-summary {
+    border: 1px solid #b9d9ce;
+    border-radius: 10px;
+    padding: 11px;
+    background: #ffffff;
+    box-shadow: 0 3px 10px rgba(15, 76, 65, 0.05);
+  }
+
+  .entregas-modal .entregas-summary > div {
+    font-size: 12px;
+    color: #36594e;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+  }
+
+  .entregas-modal .entregas-summary > div > strong {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+
+  .entregas-modal .entregas-summary > .entregas-summary-total {
+    border: 0;
+    border-radius: 7px;
+    padding: 10px !important;
+    margin-top: 7px;
+    background: #0f766e;
+    color: #ffffff;
+    font-weight: 800;
+  }
+
+  .entregas-modal .entregas-summary-total strong {
+    color: #ffffff;
+    font-size: 18px;
+  }
+
+  .entregas-modal .entregas-summary > .entregas-summary-pending {
+    margin-top: 7px;
+    padding: 8px !important;
+    border: 1px solid #e6ca7c;
+    border-radius: 7px;
+    background: #fff4d5;
+  }
+
+  .entregas-modal .entregas-summary-pending span,
+  .entregas-modal .entregas-summary-pending strong {
+    color: #79530a;
+  }
+
+  /* Pie fijo: se conservan los botones y sus estados originales. */
+  .entregas-modal > .entregas-modal-footer {
+    border-top: 1px solid #c5dfd5;
+    background: #ffffff;
+    box-shadow: 0 -3px 12px rgba(15, 76, 65, 0.07);
+  }
+
+  .entregas-modal .entregas-preparation-state {
+    border: 1px solid #cde3da;
+    border-radius: 8px;
+    padding: 7px 10px;
+    background: #eef8f3;
+  }
+
+  .entregas-modal .entregas-preparation-state > span,
+  .entregas-modal .entregas-state-control > span {
+    font-size: 10px;
+    color: #42665a;
+  }
+
+  .entregas-modal .entregas-preparation-state > strong {
+    font-size: 12px;
+    color: #23483c;
+  }
+
+  .entregas-modal .entregas-modal-footer button {
+    font-size: 12px;
+  }
+
+  .entregas-modal .entregas-confirm {
+    background: #0f766e;
+    border-color: #0f766e;
+    color: #ffffff;
+  }
+
+  .entregas-modal .entregas-confirm:hover:not(:disabled) {
+    background: #115e59;
+  }
+
+  .entregas-modal .entregas-secondary-action {
+    background: #edf7f3;
+    border-color: #b6d7cb;
+    color: #17634f;
+  }
+
+  .entregas-modal .entregas-danger-action {
+    background: #fff0ee;
+    border-color: #efb8b1;
+    color: #a92b21;
+  }
+
+  .entregas-modal .entregas-save-icon-btn {
+    background: #edf7f3 !important;
+    border-color: #a9d7c8 !important;
+  }
+
+  .entregas-modal .entregas-modal-footer button:focus-visible,
+  .entregas-modal .entregas-modal-header-close:focus-visible {
+    outline: 2px solid #159a75;
+    outline-offset: 2px;
+  }
+
+  .entregas-modal .entregas-modal-footer button:disabled {
+    opacity: .58;
+    cursor: not-allowed;
+  }
+}
+
+@media screen and (max-width: 900px) {
+  .entregas-modal .entregas-products-v4-list > .entregas-product-v4-card {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+@media screen and (max-width: 700px) {
+  .entregas-modal .entregas-product-v4-data {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .entregas-modal .entregas-summary {
+    width: 100%;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .entregas-modal .entregas-product-v4-data {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

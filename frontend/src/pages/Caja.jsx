@@ -1,6 +1,7 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -72,9 +73,86 @@ import {
 } from "../services/factura.service.js";
 
 import "../styles/caja.css";
+import "../styles/caja-paginacion.css";
+import "../styles/caja-movimiento.css";
+import "../styles/caja-cierre.css";
+
+const CAJA_REGISTROS_POR_PAGINA = 4;
+
+function paginaCajaValida(pagina, total) {
+  return Math.min(Math.max(1, pagina), Math.max(1, Math.ceil(total / CAJA_REGISTROS_POR_PAGINA)));
+}
+
+function PaginacionCaja({ pagina, total, onCambiar, cargando = false, etiqueta }) {
+  const paginas = Math.max(1, Math.ceil(total / CAJA_REGISTROS_POR_PAGINA));
+  const inicio = total ? (pagina - 1) * CAJA_REGISTROS_POR_PAGINA + 1 : 0;
+  const fin = Math.min(pagina * CAJA_REGISTROS_POR_PAGINA, total);
+  const primera = Math.max(1, Math.min(pagina - 2, paginas - 4));
+  const visibles = Array.from({ length: Math.min(5, paginas) }, (_, i) => primera + i);
+  return (
+    <nav className="caja-paginacion" aria-label={etiqueta} aria-busy={cargando}>
+      <span className="caja-paginacion-resumen" aria-live="polite">
+        {cargando ? "Cargando historial..." : `Mostrando ${inicio}–${fin} de ${total} registros`}
+      </span>
+      <div className="caja-paginacion-controles">
+        <button type="button" aria-label="Primera página" disabled={cargando || pagina === 1} onClick={() => onCambiar(1)}>«</button>
+        <button type="button" aria-label="Página anterior" disabled={cargando || pagina === 1} onClick={() => onCambiar(pagina - 1)}>‹</button>
+        {visibles.map(numero => (
+          <button key={numero} type="button" aria-label={`Página ${numero}`} aria-current={numero === pagina ? "page" : undefined} disabled={cargando || numero === pagina} onClick={() => onCambiar(numero)}>{numero}</button>
+        ))}
+        <button type="button" aria-label="Página siguiente" disabled={cargando || pagina === paginas} onClick={() => onCambiar(pagina + 1)}>›</button>
+        <button type="button" aria-label="Última página" disabled={cargando || pagina === paginas} onClick={() => onCambiar(paginas)}>»</button>
+      </div>
+    </nav>
+  );
+}
 
 
 
+
+// El estado conserva pesos enteros sin separadores; los puntos son solo visuales.
+function formatearValorMovimiento(valor) {
+  return valor.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function editarValorMovimiento(event, anterior, actualizar) {
+  const campo = event.target;
+  const texto = campo.value;
+  const cursor = campo.selectionStart ?? texto.length;
+  let digitos = texto.replace(/\./g, "");
+  let posicion = texto.slice(0, cursor).replace(/\D/g, "").length;
+  const tipoEdicion = event.nativeEvent?.inputType;
+
+  if (!/^\d*$/.test(digitos) || (digitos && !Number.isSafeInteger(Number(digitos)))) {
+    digitos = anterior;
+    posicion = Math.min(posicion, digitos.length);
+  } else {
+    // Si se borra un punto de agrupacion, borrar el digito adyacente.
+    if (digitos === anterior && texto.length < formatearValorMovimiento(anterior).length) {
+      if (tipoEdicion === "deleteContentBackward" && posicion > 0) {
+        digitos = digitos.slice(0, posicion - 1) + digitos.slice(posicion);
+        posicion -= 1;
+      } else if (tipoEdicion === "deleteContentForward" && posicion < digitos.length) {
+        digitos = digitos.slice(0, posicion) + digitos.slice(posicion + 1);
+      }
+    }
+    const limpio = digitos.replace(/^0+(?=\d)/, "");
+    posicion = Math.max(0, posicion - (digitos.length - limpio.length));
+    digitos = limpio;
+  }
+
+  const visible = formatearValorMovimiento(digitos);
+  let nuevoCursor = 0;
+  let vistos = 0;
+  while (nuevoCursor < visible.length && vistos < posicion) {
+    if (visible[nuevoCursor] !== ".") vistos += 1;
+    nuevoCursor += 1;
+  }
+  // Mantener el cursor al editar en medio del valor, incluso sin cambio de estado.
+  campo.value = visible;
+  campo.setSelectionRange(nuevoCursor, nuevoCursor);
+  actualizar(digitos);
+}
 
 function moneda(
   valor
@@ -661,6 +739,13 @@ export default function Caja() {
     setHistorial,
   ] = useState([]);
 
+  const [paginacionHistorial, setPaginacionHistorial] = useState({ pagina: 1, total: 0 });
+  const [cargandoHistorial, setCargandoHistorial] = useState(true);
+  const [paginaMovimientos, setPaginaMovimientos] = useState(1);
+  // La consulta aplicada se conserva durante los refrescos automáticos.
+  const consultaHistorialRef = useRef({ pagina: 1, desde: "", hasta: "" });
+  const consultaConfirmadaRef = useRef(consultaHistorialRef.current);
+  const solicitudHistorialRef = useRef(0);
 
   const [
     desdeHistorial,
@@ -949,7 +1034,6 @@ export default function Caja() {
       const [
         resumen,
         lista,
-        dataHistorial,
       ] =
         await Promise.all([
 
@@ -957,9 +1041,7 @@ export default function Caja() {
 
           listarMovimientosCaja(),
 
-          listarHistorialCaja({
-            limite: 20,
-          }),
+          cargarHistorial(),
 
         ]);
 
@@ -979,14 +1061,7 @@ export default function Caja() {
       );
 
 
-      setHistorial(
-        Array.isArray(
-          dataHistorial
-        )
-          ? dataHistorial
-          : dataHistorial?.cajas ||
-            []
-      );
+      // El historial se actualiza por separado, conservando filtros y página.
 
 
     } catch (error) {
@@ -1579,6 +1654,20 @@ export default function Caja() {
     );
 
 
+  const paginaMovimientosVisible = paginaCajaValida(paginaMovimientos, movimientosFiltrados.length);
+  const movimientosPagina = movimientosFiltrados.slice(
+    (paginaMovimientosVisible - 1) * CAJA_REGISTROS_POR_PAGINA,
+    paginaMovimientosVisible * CAJA_REGISTROS_POR_PAGINA
+  );
+
+  useEffect(() => {
+    setPaginaMovimientos(1);
+  }, [caja?._id]);
+
+  useEffect(() => {
+    setPaginaMovimientos(actual => paginaCajaValida(actual, movimientosFiltrados.length));
+  }, [movimientosFiltrados.length]);
+
   function facturaMovimiento(
     movimiento
   ) {
@@ -2103,50 +2192,46 @@ export default function Caja() {
     0.01;
 
 
-  async function cargarHistorial() {
+  async function cargarHistorial(consulta = consultaHistorialRef.current) {
+    const solicitud = ++solicitudHistorialRef.current;
+    let { pagina, desde, hasta } = consulta;
+    consultaHistorialRef.current = { pagina, desde, hasta };
+    setCargandoHistorial(true);
 
     try {
-
-      const data =
-        await listarHistorialCaja({
-
-          desde:
-            desdeHistorial ||
-            undefined,
-
-          hasta:
-            hastaHistorial ||
-            undefined,
-
-          limite:
-            50,
-
+      // El backend ya pagina y cuenta después de aplicar las fechas.
+      // Si desaparece la última página, volver a la última disponible.
+      while (true) {
+        const data = await listarHistorialCaja({
+          desde: desde || undefined,
+          hasta: hasta || undefined,
+          pagina,
+          limite: CAJA_REGISTROS_POR_PAGINA,
         });
-
-
-      setHistorial(
-        Array.isArray(
-          data
-        )
-          ? data
-          : data?.cajas ||
-            []
-      );
-
-
+        if (solicitud !== solicitudHistorialRef.current) return;
+        const total = data?.paginacion?.total;
+        if (!Array.isArray(data?.cajas) || !Number.isSafeInteger(total) || total < 0) {
+          throw new Error("Respuesta de historial sin paginación válida.");
+        }
+        const paginaValida = paginaCajaValida(pagina, total);
+        if (paginaValida !== pagina) {
+          pagina = paginaValida;
+          continue;
+        }
+        consultaHistorialRef.current = { pagina, desde, hasta };
+        consultaConfirmadaRef.current = consultaHistorialRef.current;
+        setHistorial(data.cajas);
+        setPaginacionHistorial({ pagina, total });
+        break;
+      }
     } catch (error) {
-
-      setMensaje(
-        error?.response?.data?.mensaje ||
-        "No fue posible cargar el historial."
-      );
-
-      setTipoMensaje(
-        "error"
-      );
-
+      if (solicitud !== solicitudHistorialRef.current) return;
+      consultaHistorialRef.current = consultaConfirmadaRef.current;
+      setMensaje(error?.response?.data?.mensaje || "No fue posible cargar el historial.");
+      setTipoMensaje("error");
+    } finally {
+      if (solicitud === solicitudHistorialRef.current) setCargandoHistorial(false);
     }
-
   }
 
 
@@ -3172,10 +3257,10 @@ export default function Caja() {
                       filtroTipo
                     }
                     onChange={
-                      (event) =>
-                        setFiltroTipo(
-                          event.target.value
-                        )
+                      (event) => {
+                        setFiltroTipo(event.target.value);
+                        setPaginaMovimientos(1);
+                      }
                     }
                     aria-label="Filtrar movimientos manuales"
                   >
@@ -3239,7 +3324,7 @@ export default function Caja() {
 
                     ) : (
 
-                      movimientosFiltrados.map(
+                      movimientosPagina.map(
                         (
                           movimiento
                         ) => (
@@ -3319,6 +3404,13 @@ export default function Caja() {
                 </table>
 
               </div>
+
+              <PaginacionCaja
+                etiqueta="Paginación de movimientos manuales"
+                pagina={paginaMovimientosVisible}
+                total={movimientosFiltrados.length}
+                onCambiar={setPaginaMovimientos}
+              />
 
             </section>
 
@@ -3420,9 +3512,12 @@ export default function Caja() {
               <button
                 type="button"
                 className="caja-btn caja-btn-secondary"
-                onClick={
-                  cargarHistorial
-                }
+                disabled={cargandoHistorial}
+                onClick={() => cargarHistorial({
+                  pagina: 1,
+                  desde: desdeHistorial,
+                  hasta: hastaHistorial,
+                })}
               >
                 Buscar
               </button>
@@ -3467,7 +3562,7 @@ export default function Caja() {
                       colSpan="12"
                       className="caja-empty"
                     >
-                      No hay cajas en el historial.
+                      {cargandoHistorial ? "Cargando historial..." : "No hay cajas en el historial."}
                     </td>
 
                   </tr>
@@ -3616,180 +3711,122 @@ export default function Caja() {
 
           </div>
 
+          <PaginacionCaja
+            etiqueta="Paginación del historial de cajas"
+            pagina={paginacionHistorial.pagina}
+            total={paginacionHistorial.total}
+            cargando={cargandoHistorial}
+            onCambiar={pagina => cargarHistorial({ ...consultaHistorialRef.current, pagina })}
+          />
+
         </section>
 
       </main>
 
 
       {modalMovimiento && (
-
         <div
           className="caja-modal-overlay"
-          onMouseDown={
-            (event) =>
-              event.stopPropagation()
-          }
+          onMouseDown={(event) => event.stopPropagation()}
         >
-
           <form
-            className="caja-modal"
-            onSubmit={
-              guardarMovimiento
-            }
-            onMouseDown={
-              (event) =>
-                event.stopPropagation()
-            }
+            className="caja-modal caja-movimiento-modal"
+            data-tipo={tipoMovimiento === "Egreso" ? "egreso" : "ingreso"}
+            aria-labelledby="caja-movimiento-titulo"
+            onSubmit={guardarMovimiento}
+            onMouseDown={(event) => event.stopPropagation()}
           >
-
             <div className="caja-modal-header">
-
               <div>
-
-                <span>
-                  Movimiento manual
-                </span>
-
-                <h3>
+                <span>Movimiento manual</span>
+                <h3 id="caja-movimiento-titulo">
                   Registrar {tipoMovimiento.toLowerCase()}
                 </h3>
-
               </div>
-
-
               <button
                 type="button"
                 className="caja-modal-x"
-                onClick={() =>
-                  setModalMovimiento(
-                    false
-                  )
-                }                aria-label="Cerrar"
+                onClick={() => setModalMovimiento(false)}
+                aria-label="Cerrar"
               >
-                <img
-                  src={
-                    cerrarModalIcon
-                  }
-                  alt=""
-                />
+                <img src={cerrarModalIcon} alt="" />
               </button>
-
             </div>
 
+            <div className="caja-movimiento-cuerpo">
+              <div className="caja-movimiento-resumen" aria-live="polite">
+                <span className="caja-movimiento-signo" aria-hidden="true">
+                  {tipoMovimiento === "Egreso" ? "−" : "+"}
+                </span>
+                <div>
+                  <strong>{tipoMovimiento === "Egreso" ? "Salida de efectivo" : "Entrada de efectivo"}</strong>
+                  <p>{tipoMovimiento === "Egreso" ? "Disminuye el efectivo de la caja." : "Aumenta el efectivo de la caja."}</p>
+                </div>
+              </div>
 
-            <label>
+              <div className="caja-movimiento-campos">
+                <label>
+                  <span>Tipo de movimiento</span>
+                  <select
+                    value={tipoMovimiento}
+                    onChange={(event) => setTipoMovimiento(event.target.value)}
+                  >
+                    <option value="Ingreso">Ingreso</option>
+                    <option value="Egreso">Egreso</option>
+                  </select>
+                </label>
 
-              <span>
-                Tipo
-              </span>
+                <label>
+                  <span>Concepto</span>
+                  <input
+                    type="text"
+                    value={conceptoMovimiento}
+                    onChange={(event) => setConceptoMovimiento(event.target.value)}
+                    placeholder={tipoMovimiento === "Egreso" ? "Ej. Compra de bolsas" : "Ej. Ingreso adicional de efectivo"}
+                    required
+                  />
+                </label>
+              </div>
 
-              <select
-                value={
-                  tipoMovimiento
-                }
-                onChange={
-                  (event) =>
-                    setTipoMovimiento(
-                      event.target.value
-                    )
-                }
-              >
-
-                <option value="Ingreso">
-                  Ingreso
-                </option>
-
-                <option value="Egreso">
-                  Egreso
-                </option>
-
-              </select>
-
-            </label>
-
-
-            <label>
-
-              <span>
-                Concepto
-              </span>
-
-              <input
-                type="text"
-                value={
-                  conceptoMovimiento
-                }
-                onChange={
-                  (event) =>
-                    setConceptoMovimiento(
-                      event.target.value
-                    )
-                }
-                placeholder="Ej. Compra de bolsas"
-                required
-              />
-
-            </label>
-
-
-            <label>
-
-              <span>
-                Valor
-              </span>
-
-              <input
-                type="number"
-                min="1"
-                step="1"
-                value={
-                  valorMovimiento
-                }
-                onChange={
-                  (event) =>
-                    setValorMovimiento(
-                      event.target.value
-                    )
-                }
-                required
-              />
-
-            </label>
-
+              <div className="caja-movimiento-valor">
+                <label htmlFor="caja-movimiento-importe">
+                  <span>Valor del {tipoMovimiento.toLowerCase()} (COP)</span>
+                </label>
+                <div className="caja-movimiento-moneda">
+                  <span aria-hidden="true">$</span>
+                  <input
+                    id="caja-movimiento-importe"
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[1-9][0-9.]*"
+                    value={formatearValorMovimiento(valorMovimiento)}
+                    onChange={(event) => editarValorMovimiento(event, valorMovimiento, setValorMovimiento)}
+                    placeholder="0"
+                    required
+                  />
+                  <span aria-hidden="true">COP</span>
+                </div>
+              </div>
+            </div>
 
             <div className="caja-modal-actions">
-
               <button
                 type="button"
                 className="caja-btn caja-btn-secondary"
-                onClick={() =>
-                  setModalMovimiento(
-                    false
-                  )
-                }
+                onClick={() => setModalMovimiento(false)}
               >
                 Cancelar
               </button>
-
-
               <button
                 type="submit"
                 className="caja-btn caja-btn-primary"
-                disabled={
-                  procesando
-                }
+                disabled={procesando}
               >
-                {procesando
-                  ? "Guardando..."
-                  : "Guardar"}
+                {procesando ? "Guardando..." : `Registrar ${tipoMovimiento.toLowerCase()}`}
               </button>
-
             </div>
-
           </form>
-
         </div>
-
       )}
 
 
@@ -3805,6 +3842,7 @@ export default function Caja() {
 
           <form
             className="caja-modal caja-modal-cierre"
+            aria-labelledby="caja-cierre-titulo"
             onSubmit={
               manejarCerrarCaja
             }
@@ -3822,7 +3860,7 @@ export default function Caja() {
                   Cierre de caja
                 </span>
 
-                <h3>
+                <h3 id="caja-cierre-titulo">
                   Confirmar efectivo
                 </h3>
 
@@ -3849,21 +3887,70 @@ export default function Caja() {
             </div>
 
 
-            <div className="caja-close-summary">
+            <div className="caja-cierre-cuerpo">
+              <div className="caja-conteo-resumen">
 
-              <span>
-                Saldo esperado
-              </span>
+                <div>
 
-              <strong>
-                {moneda(
-                  resumen.saldoEsperado ??
-                    resumen.saldoActual
-                )}
-              </strong>
+                  <span>
+                    Efectivo contado
+                  </span>
 
-            </div>
+                  <strong>
+                    {
+                      moneda(
+                        efectivoContadoCalculado
+                      )
+                    }
+                  </strong>
 
+                </div>
+
+
+                <div>
+
+                  <span>
+                    Saldo esperado
+                  </span>
+
+                  <strong>
+                    {
+                      moneda(
+                        resumen.saldoEsperado ??
+                        resumen.saldoActual
+                      )
+                    }
+                  </strong>
+
+                </div>
+
+
+                <div
+                  className={
+                    `caja-conteo-diferencia ${
+                      diferenciaConteoClase
+                    }`
+                  }
+                >
+
+                  <span>
+                    Diferencia
+                  </span>
+
+                  <strong>
+                    {
+                      moneda(
+                        diferenciaConteoCalculada
+                      )
+                    }
+                  </strong>
+                  <small className="caja-cierre-estado">
+                    {diferenciaConteoCalculada === 0 ? "Cuadra" : diferenciaConteoCalculada > 0 ? "Sobrante" : "Faltante"}
+                  </small>
+
+                </div>
+
+              </div>
 
             <section className="caja-denominaciones">
 
@@ -4003,71 +4090,10 @@ export default function Caja() {
               </div>
 
 
-              <div className="caja-conteo-resumen">
-
-                <div>
-
-                  <span>
-                    Efectivo contado
-                  </span>
-
-                  <strong>
-                    {
-                      moneda(
-                        efectivoContadoCalculado
-                      )
-                    }
-                  </strong>
-
-                </div>
-
-
-                <div>
-
-                  <span>
-                    Saldo esperado
-                  </span>
-
-                  <strong>
-                    {
-                      moneda(
-                        resumen.saldoEsperado ??
-                        resumen.saldoActual
-                      )
-                    }
-                  </strong>
-
-                </div>
-
-
-                <div
-                  className={
-                    `caja-conteo-diferencia ${
-                      diferenciaConteoClase
-                    }`
-                  }
-                >
-
-                  <span>
-                    Diferencia
-                  </span>
-
-                  <strong>
-                    {
-                      moneda(
-                        diferenciaConteoCalculada
-                      )
-                    }
-                  </strong>
-
-                </div>
-
-              </div>
-
             </section>
 
 
-            <label>
+            <label className="caja-cierre-observaciones">
 
               <span>
                 Observaciones
@@ -4089,6 +4115,8 @@ export default function Caja() {
 
             </label>
 
+
+            </div>
 
             <div className="caja-modal-actions">
 
