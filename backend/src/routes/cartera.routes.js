@@ -10,6 +10,8 @@ import {
 } from "../middlewares/auth.middleware.js";
 
 
+import { soloAdmin } from "../middlewares/role.middleware.js";
+
 const router =
   express.Router();
 
@@ -48,5 +50,7 @@ router.post(
   carteraController.registrarPago
 );
 
+
+router.post("/:id/pagos/:pagoId/revertir", soloAdmin, carteraController.revertirPago);
 
 export default router;

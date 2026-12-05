@@ -635,11 +635,15 @@ export const cambiarEstadoEntrega = async (req, res) => {
     }
 
     await prisma.$transaction(async (tx) => {
+      const actual=await tx.entrega.findUnique({where:{id:e.id},select:{estado:true,confirmada:true,updatedAt:true}});
+      if(!actual||actual.estado!==e.estado||!actual.confirmada||actual.updatedAt.getTime()!==e.updatedAt.getTime())throw new Error("La entrega cambió; debe actualizar antes de continuar.");
       if (estado === "Entregado") {
         await descontarInventarioTx(tx, e, uid);
 
         if (["Efectivo","Transferencia"].includes(e.metodoPago)) {
           const caja = await tx.caja.findFirst({ where: { estado: "Abierta" }, orderBy: { fechaApertura: "desc" } });
+          if(!caja)throw new Error("Debe abrir la caja antes de finalizar la entrega.");
+          await tx.$queryRaw`SELECT id FROM cajas WHERE id = ${caja.id}::uuid FOR UPDATE`;
           await tx.movimientoCaja.upsert({
             where: { claveUnica: `PEDIDO:${e.pedidoId}` },
             update: {
@@ -664,6 +668,7 @@ export const cambiarEstadoEntrega = async (req, res) => {
               clienteNombre: e.clienteNombre || "Cliente", clienteTelefono: e.clienteTelefono || "",
               fechaEntrega: new Date(), valorOriginal: numero(e.total), totalAbonado: 0, saldoPendiente: numero(e.total),
               metodoPagoOriginal: "Crédito", estado: "Pendiente", actualizadoPorId: uid,
+              clienteDocumento:e.cliente?.documento||"",fechaVencimiento:null,observaciones:e.observaciones||"",
             },
             create: {
               codigo, entregaId: e.id, pedidoId: e.pedidoId, pedidoCodigo: e.pedidoCodigo, clienteId: e.clienteId,
@@ -710,7 +715,7 @@ export const cambiarEstadoEntrega = async (req, res) => {
           },
         });
       }
-    });
+    },{isolationLevel:"Serializable"});
 
     const out = await getEntrega(e.id);
     await registrarAuditoriaPostgreSQL({
@@ -718,56 +723,49 @@ export const cambiarEstadoEntrega = async (req, res) => {
       codigoRegistro: out.pedidoCodigo, descripcion: `Entrega ${out.pedidoCodigo} cambió a ${estado}.`,
     });
     return res.json({ mensaje: "Estado de entrega actualizado correctamente.", entrega: salidaEntrega(out) });
-  } catch (e) { return responderError(res, e, "No fue posible cambiar el estado de la entrega."); }
+  } catch (e) { if(e.code==="P2034")return res.status(409).json({mensaje:"Otra operación modificó la entrega o la caja. Actualice y vuelva a intentar."}); return responderError(res, e, "No fue posible cambiar el estado de la entrega."); }
 };
 
 export const revertirEntregaFinalizada = async (req, res) => {
   try {
-    const e = await getEntrega(req.params?.id);
-    if (e.estado !== "Entregado") {
-      return res.status(400).json({ mensaje: "Solo se puede revertir una entrega que esté Entregada." });
-    }
-
+    const ref = await getEntrega(req.params?.id);
+    const uid = await usuarioIdReq(req);
     const motivo = texto(req.body?.motivo);
-    if (motivo.length < 5) {
-      return res.status(400).json({ mensaje: "Debe indicar un motivo de reversión de al menos 5 caracteres." });
-    }
+    if(motivo.length<5)return res.status(400).json({mensaje:"Debe indicar un motivo de reversión de al menos 5 caracteres."});
+    const fallo=(status,mensaje)=>{const error=new Error(mensaje);error.status=status;throw error;};
+    const anterior=await prisma.$transaction(async (tx) => {
+    const e=await tx.entrega.findUnique({where:{id:ref.id},include:includeEntrega});
+    if (!e || e.estado !== "Entregado") fallo(400,"Solo se puede revertir una entrega que esté Entregada.");
 
-    const facturas = await prisma.factura.findMany({
+    const facturas = await tx.factura.findMany({
       where: { entregaId: e.id },
       select: { codigo: true, estado: true, fechaReversion: true },
     });
     const facturaBloqueante = facturas.find((f) => !(f.estado === "Anulada" && Boolean(f.fechaReversion)));
     if (facturaBloqueante) {
-      return res.status(409).json({
-        mensaje: `La entrega tiene la factura ${facturaBloqueante.codigo}. Debe anularla y revertirla primero en Facturación.`,
-      });
+      fallo(409,`La entrega tiene la factura ${facturaBloqueante.codigo}. Debe anularla y revertirla primero en Facturación.`);
     }
 
-    const cartera = await prisma.cartera.findUnique({
+    const cartera = await tx.cartera.findUnique({
       where: { entregaId: e.id },
       include: { pagos: true },
     });
-    if (cartera?.pagos?.length) {
-      return res.status(409).json({
-        mensaje: `La entrega tiene movimientos en Cartera (${cartera.codigo}). Debe revertir esos pagos antes de revertir la entrega.`,
-      });
+    if(cartera){
+      await tx.$queryRaw`SELECT id FROM carteras WHERE id = ${cartera.id}::uuid FOR UPDATE`;
+      if(cartera.pagos.some(p=>p.estado!=="Revertido")||numero(cartera.totalAbonado)!==0){
+        fallo(409,`La entrega tiene pagos vigentes en Cartera (${cartera.codigo}). Debe revertir esos pagos antes de revertir la entrega.`);
+      }
     }
 
-    const movCaja = await prisma.movimientoCaja.findFirst({
+    const movCaja = await tx.movimientoCaja.findFirst({
       where: { entregaId: e.id, origen: "Pedido", estado: "Activo" },
       include: { caja: true },
       orderBy: { createdAt: "desc" },
     });
-    if (movCaja?.caja?.estado === "Cerrada") {
-      return res.status(409).json({
-        mensaje: `La venta pertenece a la caja cerrada ${movCaja.caja.codigo}. Debe revertir el cierre de esa caja primero.`,
-      });
+    if(movCaja){
+      await tx.$queryRaw`SELECT id FROM cajas WHERE id = ${movCaja.cajaId}::uuid FOR UPDATE`;
+      if(movCaja.caja?.estado!=="Abierta")fallo(409,`La venta pertenece a la caja cerrada ${movCaja.caja?.codigo}. Debe revertir el cierre de esa caja primero.`);
     }
-
-    const uid = await usuarioIdReq(req);
-
-    await prisma.$transaction(async (tx) => {
       await devolverInventarioEntregadoTx(tx, e, uid);
 
       if (movCaja) {
@@ -781,8 +779,10 @@ export const revertirEntregaFinalizada = async (req, res) => {
         });
       }
 
-      if (cartera) {
-        await tx.cartera.delete({ where: { id: cartera.id } });
+      if (cartera && cartera.estado!=="Revertida") {
+        // Conservar la cuenta y los pagos revertidos para trazabilidad.
+        await tx.cartera.update({where:{id:cartera.id},data:{estado:"Revertida",saldoPendiente:0,totalAbonado:0,actualizadoPorId:uid}});
+        await tx.auditoria.create({data:{usuarioId:uid,codigoUsuario:req.usuario?.codigo||"",nombreUsuario:[req.usuario?.nombres,req.usuario?.apellidos].filter(Boolean).join(" ")||req.usuario?.usuario||"",modulo:"Cartera",accion:"REVERTIR_CUENTA",registroId:cartera.id,codigoRegistro:cartera.codigo,descripcion:`Cuenta archivada por reversión de entrega. Motivo: ${motivo}`,datosAnteriores:{estado:cartera.estado,valorOriginal:numero(cartera.valorOriginal),saldoPendiente:numero(cartera.saldoPendiente),clienteNombre:cartera.clienteNombre},datosNuevos:{estado:"Revertida",saldoPendiente:0,motivo},ip:String(req.ip||"").slice(0,64)}});
       }
 
       await tx.pedido.update({
@@ -811,14 +811,15 @@ export const revertirEntregaFinalizada = async (req, res) => {
       });
 
       await sincronizarEntregaDesdePedidoTx(tx, e.pedidoId);
-    });
+      return salidaEntrega(e);
+    },{isolationLevel:"Serializable"});
 
-    const out = await getEntrega(e.id);
+    const out = await getEntrega(ref.id);
     await registrarAuditoriaPostgreSQL({
       req, modulo: "Entregas", accion: "REVERTIR_ENTREGA", registroId: out.id,
       codigoRegistro: out.pedidoCodigo,
       descripcion: `Se revirtió la entrega finalizada ${out.pedidoCodigo}. Motivo: ${motivo}`,
-      datosAnteriores: salidaEntrega(e),
+      datosAnteriores: anterior,
       datosNuevos: salidaEntrega(out),
     });
 
@@ -826,5 +827,5 @@ export const revertirEntregaFinalizada = async (req, res) => {
       mensaje: "Entrega revertida. El pedido volvió a Borrador para editar cliente, productos o cantidades desde Pedidos.",
       entrega: salidaEntrega(out),
     });
-  } catch (e) { return responderError(res, e, "No fue posible revertir la entrega."); }
+  } catch (e) { if(e.status)return res.status(e.status).json({mensaje:e.message}); if(e.code==="P2034")return res.status(409).json({mensaje:"Otra operación modificó la entrega o la caja. Actualice y vuelva a intentar."}); return responderError(res, e, "No fue posible revertir la entrega."); }
 };

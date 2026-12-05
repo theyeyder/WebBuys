@@ -30,6 +30,7 @@ import {
   obtenerCartera,
   actualizarCartera,
   registrarPagoCartera,
+  revertirPagoCartera,
 } from "../services/cartera.service.js";
 
 import cerrarIcon
@@ -42,6 +43,8 @@ import calendarioIcon
   from "../assets/icons/calendario.webp";
 
 import "../styles/cartera.css";
+import "../styles/cartera-reversion.css";
+import "../styles/cartera-pagos.css";
 
 
 
@@ -1195,6 +1198,8 @@ function estadoVisualCartera(
   }
 
 
+  if(cuenta.estado === "Revertida") return "Revertida";
+
   const saldo =
     Number(
       cuenta.saldoPendiente ||
@@ -1246,6 +1251,7 @@ function estadoVisualCartera(
 function infoVencimientoCartera(
   cuenta
 ) {
+  if(cuenta?.estado==="Revertida")return {texto:"Sin deuda vigente",tipo:"sin-fecha",dias:null};
 
   if (!cuenta) {
 
@@ -1414,6 +1420,10 @@ export default function Cartera() {
   const esAdministrador = usuario?.rol === "Administrador";
 
   const [empresa, setEmpresa] = useState(null);
+  const [reversion,setReversion]=useState(null);
+  const [avisoPago, setAvisoPago] = useState(null);
+  const [pagoPorVerificar, setPagoPorVerificar] = useState(false);
+  const pagoEnCursoRef = useRef(false);
 
   useEffect(() => {
     obtenerConfiguracion()
@@ -1538,7 +1548,7 @@ export default function Cartera() {
         dataResumen,
       ] =
         await Promise.all([
-          listarCartera(),
+          listarCartera({incluirRevertidas:true}),
           obtenerResumenCartera(),
         ]);
 
@@ -1662,6 +1672,7 @@ export default function Cartera() {
         return cuentasConEstado.filter(
           (cuenta) => {
 
+            if(estadoFiltro === "Todas" && cuenta.estadoVisual === "Revertida") return false;
             if (
               estadoFiltro !==
                 "Todas" &&
@@ -1713,6 +1724,7 @@ export default function Cartera() {
 
 
   async function abrirComprobanteEntregaDesdeCartera(cuenta) {
+    if(cuenta?.estado==="Revertida"){setMensaje("La entrega de esta cuenta fue revertida.");setTipoMensaje("error");return;}
     // Cartera se genera a partir de una ENTREGA finalizada a credito.
     // El pedido original no contiene necesariamente los pesos ni los precios
     // definitivos, por lo que nunca debe utilizarse para este comprobante.
@@ -1811,7 +1823,7 @@ export default function Cartera() {
   }
 
   async function imprimirCuenta(cuenta) {
-    if (!puedeImprimir || !cuenta?._id) return;
+    if (!puedeImprimir || !cuenta?._id || cuenta.estado==="Revertida") return;
     const ventana = abrirVentanaCartera();
     if (!ventana) {
       setMensaje("El navegador bloqueó la ventana de impresión.");
@@ -1825,7 +1837,7 @@ export default function Cartera() {
         cartera: datos?.cartera
           ? { ...datos.cartera, estadoVisual: estadoVisualCartera(datos.cartera) }
           : null,
-        pagos: datos?.pagos || [],
+        pagos: (datos?.pagos || []).filter(p=>p.estado==="Activo"),
         empresa,
         ventana,
       });
@@ -1838,13 +1850,13 @@ export default function Cartera() {
   }
 
   function imprimirCuentaAbierta() {
-    if (!puedeImprimir || !detalle?.cartera) return;
+    if (!puedeImprimir || !detalle?.cartera || detalle.cartera.estado==="Revertida") return;
     const resultado = imprimirCuentaCartera({
       cartera: {
         ...detalle.cartera,
         estadoVisual: estadoVisualCartera(detalle.cartera),
       },
-      pagos: detalle.pagos || [],
+      pagos: (detalle.pagos || []).filter(p=>p.estado==="Activo"),
       empresa,
     });
     if (!resultado.ok) {
@@ -1856,6 +1868,8 @@ export default function Cartera() {
   async function abrirDetalle(
     cuenta
   ) {
+    setAvisoPago(null);
+    setPagoPorVerificar(false);
 
     try {
 
@@ -1873,6 +1887,7 @@ export default function Cartera() {
       setDetalle(
         data
       );
+      setReversion(null);
 
 
       setFechaVencimiento(
@@ -1927,13 +1942,14 @@ export default function Cartera() {
     setDetalle(
       null
     );
+    setReversion(null);
 
   }
 
 
   async function guardarDatosCuenta() {
 
-    if (!detalle?.cartera) {
+    if (!detalle?.cartera || reversion || procesando) {
       return;
     }
 
@@ -1993,21 +2009,57 @@ export default function Cartera() {
   }
 
 
-  async function registrarAbono(
-    event
-  ) {
-
+  async function confirmarReversion(event){
     event.preventDefault();
+    if(!esAdministrador||!detalle?.cartera||!reversion||procesando)return;
+    if(reversion.motivo.trim().length<5||!reversion.confirmado)return;
+    setAvisoPago(null);
+    try{
+      setProcesando(true);
+      const data=await revertirPagoCartera(detalle.cartera._id,reversion.pago._id,{modo:reversion.modo,motivo:reversion.motivo,referenciaDevolucion:reversion.referencia,confirmado:reversion.confirmado});
+      setDetalle({cartera:data.cartera,pagos:data.pagos||[]});
+      setReversion(null);
+      setMensaje(data.mensaje||"Abono revertido correctamente.");setTipoMensaje("success");
+      await cargar();
+    }catch(error){
+      setMensaje(error?.response?.data?.mensaje||"No fue posible revertir el abono. Consulte el historial antes de reintentar.");setTipoMensaje("error");
+    }finally{setProcesando(false);}
+  }
+
+  function mostrarAvisoPago(texto, tipo) {
+    setAvisoPago({ texto, tipo });
+    setMensaje(texto);
+    setTipoMensaje(tipo);
+  }
+
+  function pagarTodo() {
+    if (!detalle?.cartera || reversion || procesando || pagoEnCursoRef.current || pagoPorVerificar) return;
+    const saldo = Number(detalle.cartera.saldoPendiente);
+    if (!Number.isFinite(saldo) || saldo <= 0) {
+      mostrarAvisoPago("La cuenta no tiene un saldo pendiente válido.", "error");
+      return;
+    }
+    const importe = new Intl.NumberFormat("es-CO", {
+      style: "currency", currency: "COP", minimumFractionDigits: 0, maximumFractionDigits: 2,
+    }).format(saldo);
+    if (!window.confirm(`¿Confirmas registrar el pago completo de ${importe} por ${metodoPago} para ${detalle.cartera.codigo}? Confirma solo si recibiste el dinero.`)) return;
+    setValorPago(String(saldo));
+    return registrarAbono(null, saldo);
+  }
+
+  async function registrarAbono(event, valorDirecto = null) {
+
+    event?.preventDefault();
 
 
-    if (!detalle?.cartera) {
+    if (!detalle?.cartera || reversion || procesando || pagoEnCursoRef.current || pagoPorVerificar) {
       return;
     }
 
 
     const valor =
       Number(
-        valorPago
+        valorDirecto ?? valorPago
       );
 
 
@@ -2018,13 +2070,7 @@ export default function Cartera() {
       valor <= 0
     ) {
 
-      setMensaje(
-        "Digite un valor válido para el abono."
-      );
-
-      setTipoMensaje(
-        "error"
-      );
+      mostrarAvisoPago("Digite un valor válido para el abono.", "error");
 
       return;
 
@@ -2040,19 +2086,16 @@ export default function Cartera() {
       )
     ) {
 
-      setMensaje(
-        "El abono no puede superar el saldo pendiente."
-      );
-
-      setTipoMensaje(
-        "error"
-      );
+      mostrarAvisoPago("El abono no puede superar el saldo pendiente.", "error");
 
       return;
 
     }
 
 
+    pagoEnCursoRef.current = true;
+    setAvisoPago(null);
+    setMensaje("");
     try {
 
       setProcesando(
@@ -2073,6 +2116,10 @@ export default function Cartera() {
           }
         );
 
+
+      if (!data?.cartera || !Array.isArray(data.pagos)) {
+        throw new Error("Respuesta de pago incompleta");
+      }
 
       setDetalle({
         cartera:
@@ -2101,12 +2148,10 @@ export default function Cartera() {
       setObservacionPago("");
 
 
-      setMensaje(
-        data.mensaje ||
-        "Abono registrado correctamente."
-      );
-
-      setTipoMensaje(
+      mostrarAvisoPago(
+        data.cartera.estado === "Pagada" && Number(data.cartera.saldoPendiente) === 0
+          ? "Pago registrado correctamente. La cuenta ha quedado pagada en su totalidad."
+          : data.mensaje || "Abono registrado correctamente.",
         "success"
       );
 
@@ -2115,16 +2160,22 @@ export default function Cartera() {
 
     } catch (error) {
 
-      setMensaje(
-        error?.response?.data?.mensaje ||
-        "No fue posible registrar el abono."
-      );
-
-      setTipoMensaje(
-        "error"
-      );
+      const status = error?.response?.status;
+      const mensajeError = error?.response?.data?.mensaje;
+      if (!status || status >= 500) {
+        // Una respuesta perdida no demuestra que el pago haya fallado.
+        // Impedir un segundo intento hasta consultar nuevamente la cuenta.
+        setPagoPorVerificar(true);
+        mostrarAvisoPago(
+          `${mensajeError || "No se pudo confirmar el resultado del pago."} Cierra y vuelve a abrir la cuenta para verificar el historial antes de repetir el pago.`,
+          "error"
+        );
+      } else {
+        mostrarAvisoPago(mensajeError || "No fue posible registrar el abono.", "error");
+      }
 
     } finally {
+      pagoEnCursoRef.current = false;
 
       setProcesando(
         false
@@ -2275,6 +2326,7 @@ export default function Cartera() {
                 "Abonada",
                 "Vencida",
                 "Pagada",
+                "Revertida",
               ].map(
                 (estado) => (
                   <button
@@ -2303,7 +2355,7 @@ export default function Cartera() {
                   type="button"
                   className="cartera-print-list-btn"
                   onClick={imprimirListado}
-                  disabled={cargando || cuentasFiltradas.length === 0}
+                  disabled={cargando || cuentasFiltradas.length === 0 || estadoFiltro==="Revertida"}
                   title="Imprimir las cuentas que coinciden con los filtros"
                 >
                   Imprimir cartera
@@ -2484,13 +2536,14 @@ export default function Cartera() {
                               className="cartera-manage-btn"
                               onClick={() => abrirDetalle(cuenta)}
                             >
-                              Gestionar
+                              {cuenta.estado==="Revertida"?"Consultar":"Gestionar"}
                             </button>
                             {puedeImprimir && (
                               <button
                                 type="button"
                                 className="cartera-print-account-btn"
                                 onClick={() => imprimirCuenta(cuenta)}
+                                disabled={cuenta.estado==="Revertida"}
                                 title={`Imprimir cuenta ${cuenta.codigo}`}
                               >
                                 Imprimir
@@ -2552,7 +2605,7 @@ export default function Cartera() {
               </div>
 
               <div className="cartera-modal-header-actions">
-                {puedeImprimir && cuentaDetalle && (
+                {puedeImprimir && cuentaDetalle && cuentaDetalle.estado!=="Revertida" && (
                   <button
                     type="button"
                     className="cartera-print-modal-btn"
@@ -2575,6 +2628,14 @@ export default function Cartera() {
 
             </header>
 
+            {avisoPago && (
+              <div
+                className={`cartera-aviso-pago cartera-aviso-pago-${avisoPago.tipo}`}
+                role={avisoPago.tipo === "error" ? "alert" : "status"}
+              >
+                {avisoPago.texto}
+              </div>
+            )}
 
             {cargandoDetalle || !cuentaDetalle ? (
 
@@ -2688,6 +2749,7 @@ export default function Cartera() {
                 </section>
 
 
+                {cuentaDetalle.estado === "Revertida" ? <div className="cartera-reversion-aviso">Cuenta revertida: sin deuda vigente. Historial disponible solo para consulta.</div> : (
                 <section className="cartera-details-grid">
 
                   <label className="cartera-date-field">
@@ -2720,7 +2782,7 @@ export default function Cartera() {
                     type="button"
                     className="cartera-save-btn"
                     onClick={guardarDatosCuenta}
-                    disabled={procesando}
+                    disabled={procesando||!!reversion}
                   >
                     <img
                       src={guardarIcon}
@@ -2735,10 +2797,10 @@ export default function Cartera() {
                     </span>
                   </button>
 
-                </section>
+                </section>)}
 
 
-                {cuentaDetalle.estado !== "Pagada" && (
+                {!["Pagada","Revertida"].includes(cuentaDetalle.estado) && (
 
                   <form
                     className="cartera-payment-panel"
@@ -2847,14 +2909,9 @@ export default function Cartera() {
                       <button
                         type="button"
                         className="cartera-pay-all"
-                        onClick={() =>
-                          setValorPago(
-                            String(
-                              cuentaDetalle.saldoPendiente
-                            )
-                          )
-                        }
-                        disabled={procesando}
+                        onClick={pagarTodo}
+                        disabled={procesando || !!reversion || pagoPorVerificar}
+                        title="Registrar el saldo completo previa confirmación"
                       >
                         Pagar todo
                       </button>
@@ -2863,7 +2920,7 @@ export default function Cartera() {
                       <button
                         type="submit"
                         className="cartera-register-payment"
-                        disabled={procesando}
+                        disabled={procesando || !!reversion || pagoPorVerificar}
                       >
                         {procesando
                           ? "Registrando..."
@@ -2901,6 +2958,8 @@ export default function Cartera() {
                           <th>Referencia</th>
                           <th>Caja</th>
                           <th>Registrado por</th>
+                          <th>Estado</th>
+                          <th>Acción</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2909,7 +2968,7 @@ export default function Cartera() {
 
                           <tr>
                             <td
-                              colSpan="6"
+                              colSpan="8"
                               className="cartera-empty"
                             >
                               Aún no hay abonos registrados.
@@ -2920,7 +2979,7 @@ export default function Cartera() {
 
                           pagosDetalle.map(
                             (pago) => (
-                              <tr key={pago._id}>
+                              <tr key={pago._id} className={pago.estado==="Revertido"?"cartera-pago-revertido":""}>
                                 <td>
                                   {fecha(
                                     pago.fechaPago
@@ -2949,6 +3008,8 @@ export default function Cartera() {
                                     pago.usuario
                                   )}
                                 </td>
+                                <td><span className={pago.estado==="Activo"?"cartera-pago-activo":"cartera-pago-estado-revertido"}>{pago.estado||"Sin estado"}</span></td>
+                                <td>{esAdministrador && pago.estado==="Activo" && cuentaDetalle.estado!=="Revertida" ? <button type="button" className="cartera-revertir-pago" disabled={procesando||!!reversion} onClick={()=>setReversion({pago,modo:"",motivo:"",referencia:"",confirmado:false})}>Revertir</button>:"—"}</td>
                               </tr>
                             )
                           )
@@ -2959,6 +3020,23 @@ export default function Cartera() {
                     </table>
 
                   </div>
+                  {reversion && <form className="cartera-reversion-form" onSubmit={confirmarReversion}>
+                    <h3>Revertir abono · {moneda(reversion.pago.valor)}</h3>
+                    <p>{reversion.pago.metodoPago} · Caja original: {reversion.pago.caja?.codigo||"Sin caja"} ({reversion.pago.caja?.estado||"Sin estado"})</p>
+                    <label>Tipo de reversión
+                      <select required value={reversion.modo} disabled={procesando} onChange={e=>setReversion(v=>({...v,modo:e.target.value,confirmado:false}))}>
+                        <option value="">Seleccione una opción</option>
+                        <option value="error">Registro por error (no se recibió dinero)</option>
+                        <option value="devolucion">Devolución real del dinero al cliente</option>
+                      </select>
+                    </label>
+                    {reversion.modo==="error" && <p className="cartera-reversion-aviso">Se anula el ingreso original. Si la caja está cerrada, debe revertir su cierre antes de continuar.</p>}
+                    {reversion.modo==="devolucion" && <p className="cartera-reversion-aviso">Registre esta opción solo cuando haya devuelto efectivamente el dinero por el mismo medio. Se creará un egreso en la caja abierta; WebBuys no realiza transferencias bancarias.</p>}
+                    {reversion.modo==="devolucion" && reversion.pago.metodoPago==="Transferencia" && <label>Referencia de devolución<input required maxLength={120} disabled={procesando} value={reversion.referencia} onChange={e=>setReversion(v=>({...v,referencia:e.target.value}))}/></label>}
+                    <label>Motivo obligatorio<textarea required minLength={5} maxLength={1000} disabled={procesando} value={reversion.motivo} onChange={e=>setReversion(v=>({...v,motivo:e.target.value}))}/></label>
+                    <label className="cartera-reversion-confirmar"><input type="checkbox" required disabled={procesando||!reversion.modo} checked={reversion.confirmado} onChange={e=>setReversion(v=>({...v,confirmado:e.target.checked}))}/>{reversion.modo==="devolucion"?"Confirmo que el dinero ya fue devuelto al cliente.":"Confirmo que el ingreso fue registrado por error y no se recibió dinero."}</label>
+                    <div className="cartera-reversion-acciones"><button type="button" className="cartera-reversion-cancelar" disabled={procesando} onClick={()=>setReversion(null)}>Cancelar</button><button type="submit" className="cartera-revertir-pago" disabled={procesando||!reversion.modo||!reversion.confirmado||reversion.motivo.trim().length<5}>{procesando?"Procesando...":"Confirmar reversión"}</button></div>
+                  </form>}
 
                 </section>
 
@@ -2974,7 +3052,8 @@ export default function Cartera() {
 
 
       <Toast
-        mensaje={mensaje}
+        mensaje={tipoMensaje === "error" ? "" : mensaje}
+        error={tipoMensaje === "error" ? mensaje : ""}
         tipo={tipoMensaje}
       />
 

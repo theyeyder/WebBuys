@@ -347,6 +347,7 @@ export async function obtenerResumenGeneral({
 
       prisma.cartera.aggregate({
         where: {
+          estado: { not: "Revertida" },
           fechaEntrega:
             periodoDate,
         },
@@ -2207,7 +2208,7 @@ export async function obtenerInformeCartera({
   if (!["entrega", "todas"].includes(modo)) throw new Error("Alcance de cartera no válido.");
 
   const cuentas = await prisma.cartera.findMany({
-    where: modo === "entrega" ? { fechaEntrega: periodoEntrega } : {},
+    where: { estado: { not: "Revertida" }, ...(modo === "entrega" ? { fechaEntrega: periodoEntrega } : {}) },
     orderBy: [{ fechaEntrega: "asc" }, { codigo: "asc" }],
     select: {
       id: true, codigo: true, pedidoCodigo: true, clienteCodigo: true,

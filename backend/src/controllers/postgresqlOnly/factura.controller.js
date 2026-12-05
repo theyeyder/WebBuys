@@ -117,7 +117,7 @@ async function crear(req, res) {
         include: includeFactura,
       });
       await tx.movimientoCaja.updateMany({
-        where: { pedidoId: e.pedidoId, estado: "Activo" },
+        where: { pedidoId: e.pedidoId, origen: { in: ["Pedido", "Entrega"] }, estado: "Activo" },
         data: { facturaId: creada.id, facturaCodigo: creada.codigo, observacion: "Factura generada" },
       });
       return creada;
@@ -134,12 +134,12 @@ async function actualizar(req, res) {
     if (f.estado === "Anulada") return res.status(400).json({ mensaje: "No se puede modificar una factura anulada." });
     const metodoPago = req.body?.metodoPago !== undefined ? texto(req.body.metodoPago) : f.metodoPago;
     if (!["Efectivo","Transferencia","Crédito"].includes(metodoPago)) return res.status(400).json({ mensaje: "El tipo de pago seleccionado no es válido." });
-    const mov = await prisma.movimientoCaja.findFirst({ where: { pedidoId: f.pedidoId, estado: "Activo" }, include: { caja: true } });
+    const mov = await prisma.movimientoCaja.findFirst({ where: { pedidoId: f.pedidoId, origen: { in: ["Pedido", "Entrega"] }, estado: "Activo" }, include: { caja: true } });
     if (mov?.caja?.estado === "Cerrada" && mov.metodoPago !== metodoPago) return res.status(400).json({ mensaje: `No puede cambiar el tipo de pago porque la venta ya pertenece a la caja cerrada ${mov.caja.codigo}.` });
 
     const nuevo = await prisma.$transaction(async (tx) => {
       if (f.entregaId) await tx.entrega.update({ where: { id: f.entregaId }, data: { metodoPago } });
-      await tx.movimientoCaja.updateMany({ where: { pedidoId: f.pedidoId, estado: "Activo" }, data: { metodoPago, afectaEfectivo: metodoPago === "Efectivo" } });
+      await tx.movimientoCaja.updateMany({ where: { pedidoId: f.pedidoId, origen: { in: ["Pedido", "Entrega"] }, estado: "Activo" }, data: { metodoPago, afectaEfectivo: metodoPago === "Efectivo" } });
       return tx.factura.update({
         where: { id: f.id },
         data: { metodoPago, observaciones: req.body?.observaciones !== undefined ? texto(req.body.observaciones) : f.observaciones },

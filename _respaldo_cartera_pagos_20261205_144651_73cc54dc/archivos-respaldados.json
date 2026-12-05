@@ -1,0 +1,14 @@
+﻿[
+    {
+        "rel":  "frontend\\src\\pages\\Cartera.jsx",
+        "existe":  true,
+        "hash":  "DED1A612DB2CC5B1876EEBDC8D010E695485D1D03AED10D70B19256AFC79DBEB",
+        "nuevo":  "393B724D6C3773A05C7A59D6C8FFF341A37C2E190C6E56474628084FF8846329"
+    },
+    {
+        "rel":  "frontend\\src\\styles\\cartera-pagos.css",
+        "existe":  false,
+        "hash":  null,
+        "nuevo":  "F1A46820FCEB6BDF346C3AED18BC3CFB8A7B18238D0C43570EFACB4604219C96"
+    }
+]

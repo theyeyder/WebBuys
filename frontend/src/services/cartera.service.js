@@ -79,3 +79,8 @@ export async function registrarPagoCartera(
   return response.data;
 
 }
+
+export async function revertirPagoCartera(id,pagoId,data) {
+  const response=await api.post(`${url}/${encodeURIComponent(id)}/pagos/${encodeURIComponent(pagoId)}/revertir`,data);
+  return response.data;
+}

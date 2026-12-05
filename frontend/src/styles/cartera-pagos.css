@@ -1,0 +1,21 @@
+/* WebBuys V13 - Avisos de pagos de Cartera. Solo pantalla. */
+@media screen {
+  .cartera-modal .cartera-aviso-pago {
+    flex: 0 0 auto;
+    margin: 10px 12px 0;
+    padding: 10px 14px;
+    border: 1px solid #b6dfcc;
+    border-radius: 8px;
+    background: #edf7f3;
+    color: #086b50;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .cartera-modal .cartera-aviso-pago-error {
+    border-color: #efc2be;
+    background: #fff1f0;
+    color: #a52820;
+  }
+}

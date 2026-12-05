@@ -40,12 +40,14 @@ function salidaCaja(c) {
   };
 }
 
-async function totales(cajaId) {
-  const movs = await prisma.movimientoCaja.findMany({ where: { cajaId, estado: "Activo" } });
+async function totales(cajaId,db=prisma) {
+  const movs = await db.movimientoCaja.findMany({ where: { cajaId, estado: "Activo" } });
   let totalIngresos=0,totalEgresos=0,totalIngresosManuales=0,totalEfectivoPedidos=0,totalTransferencias=0,totalCredito=0,totalVentasEntregadas=0;
+  let netoEfectivo=0;
   const pedidos = new Set();
   for (const m of movs) {
     const v=numero(m.valor);
+    if(m.afectaEfectivo)netoEfectivo+=m.tipo==="Ingreso"?v:m.tipo==="Egreso"?-v:0;
     if (m.tipo==="Ingreso") totalIngresos+=v;
     if (m.tipo==="Egreso") totalEgresos+=v;
     if (m.tipo==="Ingreso" && m.origen==="Manual") totalIngresosManuales+=v;
@@ -58,6 +60,7 @@ async function totales(cajaId) {
     }
   }
   return {
+    netoEfectivo:Number(netoEfectivo.toFixed(2)),
     cantidadPedidosEntregados: pedidos.size,
     totalVentasEntregadas:Number(totalVentasEntregadas.toFixed(2)),
     totalEfectivoPedidos:Number(totalEfectivoPedidos.toFixed(2)),
@@ -72,7 +75,7 @@ async function totales(cajaId) {
 async function construirResumen(caja) {
   if (!caja) return { abierta: false, caja: null, resumen: { saldoInicial:0,totalIngresos:0,totalEgresos:0,saldoActual:0,saldoEsperado:0 }, movimientos: [] };
   const t=await totales(caja.id);
-  const saldoEsperado=Number((numero(caja.saldoInicial)+t.totalIngresos-t.totalEgresos).toFixed(2));
+  const saldoEsperado=caja.estado==="Cerrada"?numero(caja.saldoEsperado):Number((numero(caja.saldoInicial)+t.netoEfectivo).toFixed(2));
   const movimientos=await prisma.movimientoCaja.findMany({
     where:{cajaId:caja.id,estado:"Activo"},
     include:{usuario:true,pedido:true,entrega:true,factura:true,cartera:true},
@@ -138,27 +141,26 @@ async function crearMovimiento(req,res){
     if(!["Ingreso","Egreso"].includes(tipo)) return res.status(400).json({mensaje:"Seleccione un tipo de movimiento válido."});
     if(!concepto) return res.status(400).json({mensaje:"Debe indicar el concepto del movimiento."});
     if(!Number.isFinite(valor)||valor<=0) return res.status(400).json({mensaje:"El valor del movimiento debe ser mayor que cero."});
-    if(tipo==="Egreso"){
-      const t=await totales(caja.id);
-      const saldo=numero(caja.saldoInicial)+t.totalIngresos-t.totalEgresos;
-      if(valor>saldo) return res.status(400).json({mensaje:"El egreso supera el efectivo disponible en caja."});
-    }
     const uid=await usuarioIdReq(req);
-    const m=await prisma.movimientoCaja.create({
-      data:{cajaId:caja.id,tipo,origen:"Manual",concepto,valor,metodoPago:"",afectaEfectivo:true,observacion:texto(req.body?.observacion),usuarioId:uid,estado:"Activo"},
-      include:{usuario:true,pedido:true,entrega:true,factura:true,cartera:true},
+    const m=await prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM cajas WHERE id = ${caja.id}::uuid FOR UPDATE`;
+      const actual=await tx.caja.findUnique({where:{id:caja.id}});
+      if(!actual||actual.estado!=="Abierta"){const e=new Error("La caja ya no está abierta.");e.status=409;throw e;}
+      if(tipo==="Egreso"){
+        const t=await totales(actual.id,tx);
+        if(valor>numero(actual.saldoInicial)+t.netoEfectivo){const e=new Error("El egreso supera el efectivo disponible en caja.");e.status=400;throw e;}
+      }
+      return tx.movimientoCaja.create({data:{cajaId:actual.id,tipo,origen:"Manual",concepto,valor,metodoPago:"",afectaEfectivo:true,observacion:texto(req.body?.observacion),usuarioId:uid,estado:"Activo"},include:{usuario:true,pedido:true,entrega:true,factura:true,cartera:true}});
     });
     await registrarAuditoriaPostgreSQL({req,modulo:"Caja",accion:"MOVIMIENTO",registroId:m.id,codigoRegistro:caja.codigo,descripcion:`Movimiento manual en ${caja.codigo}: ${concepto}.`});
     return res.status(201).json(salidaMovimiento(m));
-  }catch(e){return responderError(res,e,"No fue posible registrar el movimiento.");}
+  }catch(e){if(e.status)return res.status(e.status).json({mensaje:e.message});return responderError(res,e,"No fue posible registrar el movimiento.");}
 }
 
 async function cerrar(req,res){
   try{
     const caja=await prisma.caja.findFirst({where:{estado:"Abierta"},include:{abiertoPor:true,cerradoPor:true},orderBy:{fechaApertura:"desc"}});
     if(!caja) return res.status(400).json({mensaje:"No hay una caja abierta para cerrar."});
-    const t=await totales(caja.id);
-    const saldoEsperado=Number((numero(caja.saldoInicial)+t.totalIngresos-t.totalEgresos).toFixed(2));
     const c=req.body?.conteoBilletes;
     let efectivo=0,b={billetesDosMil:0,billetesCincoMil:0,billetesDiezMil:0,billetesVeinteMil:0,billetesCincuentaMil:0,billetesCienMil:0};
     if(c&&typeof c==="object"){
@@ -169,14 +171,17 @@ async function cerrar(req,res){
       if(!Number.isFinite(efectivo)||efectivo<0)return res.status(400).json({mensaje:"Debe indicar el efectivo contado al cerrar la caja."});
     }
     const uid=await usuarioIdReq(req);
-    const cerrada=await prisma.caja.update({
-      where:{id:caja.id},
-      data:{...t,saldoEsperado,efectivoContado:efectivo,...b,diferencia:efectivo-saldoEsperado,fechaCierre:new Date(),estado:"Cerrada",observacionesCierre:texto(req.body?.observaciones),cerradoPorId:uid},
-      include:{abiertoPor:true,cerradoPor:true},
+    const cerrada=await prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT id FROM cajas WHERE id = ${caja.id}::uuid FOR UPDATE`;
+      const actual=await tx.caja.findUnique({where:{id:caja.id}});
+      if(!actual||actual.estado!=="Abierta"){const e=new Error("La caja ya no está abierta.");e.status=409;throw e;}
+      const {netoEfectivo,...t}=await totales(actual.id,tx);
+      const saldoEsperado=Number((numero(actual.saldoInicial)+netoEfectivo).toFixed(2));
+      return tx.caja.update({where:{id:actual.id},data:{...t,saldoEsperado,efectivoContado:efectivo,...b,diferencia:efectivo-saldoEsperado,fechaCierre:new Date(),estado:"Cerrada",observacionesCierre:texto(req.body?.observaciones),cerradoPorId:uid},include:{abiertoPor:true,cerradoPor:true}});
     });
     await registrarAuditoriaPostgreSQL({req,modulo:"Caja",accion:"CERRAR",registroId:cerrada.id,codigoRegistro:cerrada.codigo,descripcion:`Se cerró la caja ${cerrada.codigo}.`});
     return res.json(await construirResumen(cerrada));
-  }catch(e){return responderError(res,e,"No fue posible cerrar la caja.");}
+  }catch(e){if(e.status)return res.status(e.status).json({mensaje:e.message});return responderError(res,e,"No fue posible cerrar la caja.");}
 }
 
 async function listarHistorial(req,res){

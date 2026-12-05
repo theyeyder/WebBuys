@@ -1,0 +1,18 @@
+/* WebBuys - reversión de abonos. Estilos exclusivos de Cartera. */
+.cartera-status.cartera-status-revertida,.cartera-pago-estado-revertido {background:#f1f3f2;color:#52615e;border:1px solid #cfdad6;border-radius:999px;padding:4px 9px;font-weight:700;white-space:nowrap;}
+.cartera-pago-activo {background:#eaf7f0;color:#087653;border:1px solid #b8e0ce;border-radius:999px;padding:4px 9px;font-weight:700;}
+.cartera-history-table tr.cartera-pago-revertido td {background:#f5f7f6;color:#52615e;}
+.cartera-revertir-pago,.cartera-reversion-cancelar {font:inherit;font-weight:750;cursor:pointer;border:1px solid #efc2be;background:#fff1f0;color:#a52820;border-radius:8px;padding:8px 12px;white-space:nowrap;}
+.cartera-revertir-pago:hover:not(:disabled){background:#ffe0dc;}
+.cartera-revertir-pago:disabled,.cartera-reversion-cancelar:disabled{opacity:.55;cursor:not-allowed;}
+.cartera-reversion-cancelar{background:#fff;border-color:#d4e1dc;color:#34534d;}
+.cartera-reversion-form{display:grid;gap:10px;margin-top:14px;padding:14px;border:1px solid #efc2be;border-radius:10px;background:#fffafa;color:#263b35;}
+.cartera-reversion-form h3,.cartera-reversion-form p{margin:0;}
+.cartera-reversion-form h3{color:#a52820;font-size:15px;}
+.cartera-reversion-form label{display:grid;gap:5px;font-size:12px;font-weight:700;}
+.cartera-reversion-form select,.cartera-reversion-form textarea,.cartera-reversion-form input:not([type=checkbox]){width:100%;box-sizing:border-box;padding:9px;border:1px solid #c5d8d0;border-radius:7px;font:inherit;color:#263b35;background:#fff;}
+.cartera-reversion-form textarea{min-height:64px;resize:vertical;}
+.cartera-reversion-aviso{padding:9px 12px;border:1px solid #e8d29b;background:#fff9e9;color:#79570d;border-radius:7px;font-size:12px;line-height:1.5;}
+.cartera-reversion-form .cartera-reversion-confirmar{display:flex;align-items:flex-start;gap:8px;line-height:1.5;}
+.cartera-reversion-confirmar input{accent-color:#0f766e;flex:none;margin-top:3px;}
+.cartera-reversion-acciones{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;}
