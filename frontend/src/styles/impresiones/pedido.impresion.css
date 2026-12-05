@@ -651,7 +651,6 @@ td:nth-child(6) {
 ========================================= */
 
 @page listadoPedidos {
-  size: landscape;
   margin: 10mm;
 }
 

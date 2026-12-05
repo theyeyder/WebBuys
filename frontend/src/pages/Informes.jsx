@@ -1042,7 +1042,7 @@ export default function Informes() {
           tipo,
           desde,
           hasta,
-          formato,
+          formato: formato === "imprimir" ? "html" : formato,
           repartidorId,
           cajaId,
           carteraEstado,
@@ -1054,7 +1054,7 @@ export default function Informes() {
          HTML
       ========================================= */
 
-      if (formato === "html") {
+      if (formato === "html" || formato === "imprimir") {
         const html =
           await response.data.text();
 
@@ -1063,6 +1063,39 @@ export default function Informes() {
         ventana.document.write(html);
 
         ventana.document.close();
+
+        // La impresión se realiza sobre el HTML, no sobre el PDF ya paginado.
+        const doc = ventana.document;
+        const estilo = doc.createElement("style");
+        estilo.textContent = `
+          @media screen {
+            .wb-informe-acciones {
+              display: flex; align-items: center; justify-content: flex-end;
+              gap: 10px; flex-wrap: wrap; padding: 12px 24px;
+              background: #fff; border-bottom: 1px solid #dce7e2;
+            }
+            .wb-informe-acciones button {
+              border: 1px solid #0f766e; border-radius: 8px;
+              padding: 10px 16px; font: 700 13px Arial, sans-serif;
+              color: #0f766e; background: #fff; cursor: pointer;
+            }
+            .wb-informe-acciones button:first-child { background: #0f766e; color: #fff; }
+          }
+          @media print { .wb-informe-acciones { display: none !important; } }
+        `;
+        doc.head.appendChild(estilo);
+        const barra = doc.createElement("div");
+        barra.className = "wb-informe-acciones";
+        const imprimir = doc.createElement("button");
+        imprimir.type = "button";
+        imprimir.textContent = "Imprimir / Guardar PDF";
+        imprimir.addEventListener("click", () => { ventana.focus(); ventana.print(); });
+        const cerrar = doc.createElement("button");
+        cerrar.type = "button";
+        cerrar.textContent = "Cerrar";
+        cerrar.addEventListener("click", () => ventana.close());
+        barra.append(imprimir, cerrar);
+        doc.body.prepend(barra);
 
         ventana.focus();
 
@@ -1457,6 +1490,21 @@ export default function Informes() {
                   <button
                     type="button"
                     className="informes-formato-btn informes-formato-pdf"
+                    onClick={() => exportarInforme("imprimir")}
+                    disabled={Boolean(exportando)}
+                    title="Elegir orientación y papel desde el navegador"
+                  >
+                    <span className="informes-formato-extension">PDF</span>
+                    <span className="informes-formato-copy">
+                      <strong>Imprimir / Guardar PDF</strong>
+                      <small>Vertical u horizontal</small>
+                    </span>
+                  </button>
+
+
+                  <button
+                    type="button"
+                    className="informes-formato-btn informes-formato-pdf"
                     onClick={() =>
                       exportarInforme("pdf")
                     }
@@ -1468,11 +1516,11 @@ export default function Informes() {
 
                     <span className="informes-formato-copy">
                       <strong>
-                        Documento PDF
+                        PDF original
                       </strong>
 
                       <small>
-                        Ver o imprimir
+                        Archivo preformateado
                       </small>
                     </span>
                   </button>

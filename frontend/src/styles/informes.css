@@ -308,6 +308,7 @@
 .informes-export-group {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 
   gap: 8px;
 }
@@ -327,6 +328,7 @@
 .informes-formatos {
   display: flex;
   align-items: stretch;
+  flex-wrap: wrap;
 
   gap: 10px;
 }

@@ -139,7 +139,6 @@ td:first-child {
 @media print {
 
   @page {
-    size: landscape;
     margin: 10mm;
   }
 

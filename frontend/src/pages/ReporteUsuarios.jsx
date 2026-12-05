@@ -192,7 +192,7 @@ const ReporteUsuarios = forwardRef(function ReporteUsuarios({ autoCargar = true,
       return;
     }
     const estiloImpresion = document.createElement("style");
-    estiloImpresion.textContent = "@page { size: A4 landscape; margin: 10mm; }";
+    estiloImpresion.textContent = "@page { margin: 10mm; }";
     document.head.appendChild(estiloImpresion);
     const limpiar = () => {
       estiloImpresion.remove();
@@ -224,7 +224,7 @@ const ReporteUsuarios = forwardRef(function ReporteUsuarios({ autoCargar = true,
   .rpu-table small{display:block;color:#687c72}.rpu-permission-cell{text-align:center}
   .rpu-permission.yes{color:#0d7b4d;font-weight:bold}.rpu-permission.no{color:#98a6a0}
   .rpu-status.active{color:#0d7b4d}.rpu-status.inactive{color:#a15a31}
-  @media print{@page{size:landscape;margin:10mm}body{padding:0}tr{break-inside:avoid}}
+  @media print{@page{margin:10mm}body{padding:0}tr{break-inside:avoid}}
 </style></head><body>
 <h1>${titulo}</h1>
 <p>Información actual · Generado: ${fechaColombia(datos.generadoEn)} · Sección: ${TEXTO_SECCION[seccion]}</p>
