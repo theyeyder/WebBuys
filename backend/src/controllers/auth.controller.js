@@ -45,17 +45,92 @@ const incluirAccesos = {
   permisosPersonalizados: true,
 };
 
-export async function login(req, res) {
-  try {
-    const { usuario, password } = req.body;
+// Bloqueo temporal en memoria, por nombre de usuario normalizado.
+// Se conserva entre solicitudes y recargas, no entre reinicios del proceso.
+const LIMITE_FALLOS = 5;
+const DURACION_MS = 5 * 60 * 1000;
+const MAX_REGISTROS = 10000;
+const intentos = new Map();
 
-    if (!usuario || !password) {
+function limpiarIntentos(ahora) {
+  for (const [clave, registro] of intentos) {
+    if (!registro.enCurso && Math.max(registro.vence, registro.bloqueadoHasta) <= ahora) {
+      intentos.delete(clave);
+    }
+  }
+}
+const limpieza = setInterval(() => limpiarIntentos(Date.now()), 60000);
+limpieza.unref();
+
+function responderBloqueo(res, registro) {
+  const reintentarEn = Math.max(1, Math.ceil((registro.bloqueadoHasta - Date.now()) / 1000));
+  res.set("Retry-After", String(reintentarEn));
+  return res.status(429).json({
+    codigo: "LOGIN_BLOQUEADO",
+    message: "Acceso bloqueado temporalmente por intentos fallidos.",
+    reintentarEn,
+  });
+}
+
+function registrarFallo(res, registro, mensaje = "Usuario o contraseña incorrectos") {
+  const ahora = Date.now();
+  registro.fallos += 1;
+  registro.vence = ahora + DURACION_MS;
+  if (registro.fallos >= LIMITE_FALLOS) {
+    registro.bloqueadoHasta = ahora + DURACION_MS;
+    return responderBloqueo(res, registro);
+  }
+  return res.status(401).json({
+    message: `${mensaje} Intentos restantes: ${LIMITE_FALLOS - registro.fallos}.`,
+    intentosRestantes: LIMITE_FALLOS - registro.fallos,
+  });
+}
+
+export async function estadoServidor(_req, res) {
+  res.set("Cache-Control", "no-store");
+  try {
+    if (!process.env.JWT_SECRET) return res.status(503).json({ status: "NO_DISPONIBLE" });
+    await prisma.$queryRaw`SELECT 1`;
+    return res.json({ status: "OK" });
+  } catch {
+    return res.status(503).json({ status: "NO_DISPONIBLE" });
+  }
+}
+
+export async function login(req, res) {
+  let registro = null;
+  let clave = null;
+  let adquirido = false;
+  try {
+    res.set("Cache-Control", "no-store");
+    const { usuario, password } = req.body || {};
+
+    if (typeof usuario !== "string" || !usuario.trim() || usuario.length > 256
+        || typeof password !== "string" || !password || password.length > 4096) {
       return res.status(400).json({
         message: "Usuario y contraseña son obligatorios.",
       });
     }
 
-    const usuarioNormalizado = String(usuario).trim();
+    const usuarioNormalizado = usuario.trim();
+    clave = usuarioNormalizado.toLowerCase();
+    const ahora = Date.now();
+    registro = intentos.get(clave);
+    if (registro?.bloqueadoHasta > ahora) return responderBloqueo(res, registro);
+    // Una validacion simultanea por usuario evita carreras en el contador.
+    if (registro?.enCurso) {
+      return res.status(429).json({ codigo: "LOGIN_EN_PROCESO", message: "Ya hay una validación en curso. Intenta nuevamente." });
+    }
+    if (!registro || Math.max(registro.vence, registro.bloqueadoHasta) <= ahora) {
+      if (intentos.size >= MAX_REGISTROS) limpiarIntentos(ahora);
+      if (!intentos.has(clave) && intentos.size >= MAX_REGISTROS) {
+        return res.status(503).json({ message: "Servicio temporalmente ocupado. Intenta nuevamente." });
+      }
+      registro = { fallos: 0, vence: ahora + DURACION_MS, bloqueadoHasta: 0, enCurso: false };
+      intentos.set(clave, registro);
+    }
+    registro.enCurso = true;
+    adquirido = true;
 
     const user = await prisma.usuario.findFirst({
       where: {
@@ -67,25 +142,15 @@ export async function login(req, res) {
       include: incluirAccesos,
     });
 
-    if (!user) {
-      return res.status(401).json({
-        message: "Usuario o contraseña incorrectos",
-      });
-    }
+    if (!user) return registrarFallo(res, registro);
 
     if (user.estado !== "Activo") {
-      return res.status(401).json({
-        message: "El usuario se encuentra bloqueado.",
-      });
+      return registrarFallo(res, registro, "El usuario se encuentra bloqueado.");
     }
 
     const valido = await bcrypt.compare(password, user.password);
 
-    if (!valido) {
-      return res.status(401).json({
-        message: "Usuario o contraseña incorrectos",
-      });
-    }
+    if (!valido) return registrarFallo(res, registro);
 
     const ultimoIngreso = new Date();
 
@@ -106,6 +171,7 @@ export async function login(req, res) {
     const perfiles = perfilesUsuario(user);
     const permisos = construirPermisosEfectivos(user);
 
+    intentos.delete(clave);
     return res.json({
       token,
       user: {
@@ -130,7 +196,9 @@ export async function login(req, res) {
     console.error("Error login PostgreSQL:", error);
 
     return res.status(500).json({
-      message: error.message,
+      message: "No fue posible iniciar sesión. Intenta nuevamente.",
     });
+  } finally {
+    if (adquirido && registro) registro.enCurso = false;
   }
 }
