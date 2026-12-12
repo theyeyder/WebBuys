@@ -1274,3 +1274,127 @@
   }
 
 }
+
+/* =========================================================
+   FACTURACIÓN V13 — CONSULTA Y GESTIÓN POR SELECCIÓN
+   ========================================================= */
+.facturacion-content { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.facturacion-indicadores { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+.facturacion-indicadores > div { min-width: 0; padding: 12px 15px; background: #fff; border: 1px solid #dce7e2; border-radius: 12px; box-shadow: 0 3px 12px rgba(15,23,42,.04); display: flex; flex-direction: column; gap: 4px; }
+.facturacion-indicadores span { color: #526d61; font-size: 12px; font-weight: 750; }
+.facturacion-indicadores strong { color: #087858; font-size: clamp(19px,1.7vw,28px); font-weight: 900; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.facturacion-indicadores small { font-size: 10px; color: #6e8179; }
+.facturacion-indicadores .facturacion-indicador-anuladas strong { color: #b42318; }
+.facturacion-vistas { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #cfe1d8; }
+.facturacion-vistas button { flex: 0 1 auto; min-height: 42px; display: flex; align-items: center; gap: 10px; padding: 9px 17px; border: 1px solid #dce7e2; border-radius: 10px 10px 0 0; background: #fff; color: #087858; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.facturacion-vistas button.activa { background: linear-gradient(135deg,#0f766e,#159a75); color: #fff; border-color: #087858; }
+.facturacion-vistas button span { padding: 2px 8px; border-radius: 20px; background: #e5f4ed; color: #087858; font-size: 11px; }
+.facturacion-generadas .facturacion-panel-header h3 { font-size: 16px; }
+.facturacion-generadas .facturacion-panel-header span { font-size: 11px; }
+.facturacion-generadas .facturacion-generar-btn { font-size: 12px; }
+.facturacion-filtros { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px; padding: 12px 14px; }
+.facturacion-filtros label { display: flex; flex-direction: column; gap: 5px; color: #496458; font-size: 11px; font-weight: 750; min-width: 125px; }
+.facturacion-filtros .facturacion-filtro-busqueda { flex: 1 1 250px; }
+.facturacion-filtros input, .facturacion-filtros select, .facturacion-paginacion select { box-sizing: border-box; min-height: 36px; min-width: 0; width: 100%; padding: 7px 10px; border: 1px solid #cbded4; border-radius: 8px; background: #fff; color: #243a32; font: inherit; font-size: 12px; }
+.facturacion-consulta-btn { min-height: 36px; padding: 7px 12px; border: 1px solid #b9d9cd; border-radius: 8px; background: #fff; color: #087858; font: inherit; font-size: 12px; font-weight: 750; cursor: pointer; }
+.facturacion-consulta-btn:hover:not(:disabled) { background: #eaf7f0; border-color: #80bfa7; }
+.facturacion-consulta-btn:disabled { opacity: .5; cursor: not-allowed; }
+.facturacion-consulta-peligro { color: #b42318; border-color: #efc1bc; }
+.facturacion-consulta-peligro:hover:not(:disabled) { background: #fff0ee; border-color: #dc8e85; }
+.facturacion-page button:focus-visible, .facturacion-page input:focus-visible, .facturacion-page select:focus-visible { outline: 2px solid #159a75; outline-offset: 2px; }
+.facturacion-aviso { margin: 0 14px 10px; color: #b42318; font-size: 12px; }
+.facturacion-ficha { margin: 0 14px 12px; padding: 14px; border: 1px solid #a8d4c3; border-radius: 12px; background: #f7fcf9; min-width: 0; }
+.facturacion-ficha-cabecera { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.facturacion-ficha-cabecera > div:first-child { flex: 1 1 200px; min-width: 0; }
+.facturacion-ficha-cabecera small { display: block; color: #657e72; font-size: 11px; }
+.facturacion-ficha-cabecera h2 { margin: 3px 0; color: #087858; font-size: 21px; }
+.facturacion-ficha-cabecera p { margin: 0; font-size: 13px; color: #2c493c; overflow-wrap: anywhere; }
+.facturacion-ficha-importe { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.facturacion-ficha-importe > strong { color: #087858; font-size: 20px; }
+.facturacion-ficha-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; padding: 10px 0; color: #526d61; font-size: 12px; }
+.facturacion-ficha-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid #dce7e2; }
+.facturacion-motivo { margin-top: 10px; padding: 9px 12px; border: 1px solid #efc1bc; border-radius: 8px; color: #9e2920; background: #fff5f3; font-size: 12px; overflow-wrap: anywhere; }
+.facturacion-revertida { font-size: 12px; color: #526d61; }
+.facturacion-ficha-detalle { margin-top: 12px; }
+.facturacion-ficha-detalle h3 { font-size: 14px; color: #28483d; margin: 0 0 8px; }
+.facturacion-ficha-detalle p { font-size: 12px; overflow-wrap: anywhere; }
+.facturacion-ficha-totales { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: flex-end; padding-top: 12px; font-size: 12px; color: #496458; }
+.facturacion-ficha-totales b { margin-left: 5px; color: #087858; }
+.facturacion-listado-scroll { width: auto; margin: 0 14px; max-height: 54vh; min-height: 0; overflow: auto; }
+.facturacion-facturas-table { min-width: 650px; }
+.facturacion-facturas-table thead { position: sticky; top: 0; z-index: 1; }
+.facturacion-generadas .facturacion-table th { font-size: 11px; height: 38px; }
+.facturacion-generadas .facturacion-table td { font-size: 12px; padding: 10px; }
+.facturacion-generadas .facturacion-status { font-size: 10px; }
+.facturacion-facturas-table tbody tr:not(:has(.facturacion-lista-vacia)) { cursor: pointer; }
+.facturacion-facturas-table .facturacion-fila-activa td { background: #e2f4ea; }
+.facturacion-codigo-btn { padding: 3px 0; background: transparent; border: 0; color: #087858; font: inherit; font-weight: 850; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.facturacion-lista-vacia { text-align: center; color: #657e72 !important; height: 70px; }
+.facturacion-paginacion { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px 12px; padding: 12px 14px; color: #496458; font-size: 12px; }
+.facturacion-paginacion > span:first-child { margin-right: auto; }
+.facturacion-paginacion label { display: flex; align-items: center; gap: 6px; }
+.facturacion-paginacion select { width: auto; }
+.facturacion-layout-vacio { grid-template-columns: minmax(0,1fr); }
+.facturacion-preview-panel, .facturacion-preview-empty { min-height: 230px; }
+@media(max-width: 850px) { .facturacion-indicadores { grid-template-columns: repeat(2,minmax(0,1fr)); } .facturacion-filtros label { flex: 1 1 135px; } }
+@media(max-width: 520px) { .facturacion-indicadores { gap: 7px; } .facturacion-indicadores > div { padding: 10px; } .facturacion-vistas button { flex: 1 1 100%; border-radius: 8px; justify-content: space-between; } .facturacion-generadas .facturacion-panel-header { flex-wrap: wrap; } .facturacion-ficha { margin: 0 8px 10px; padding: 10px; } .facturacion-listado-scroll { margin: 0 8px; } .facturacion-paginacion { justify-content: flex-start; } }
+
+/* FACTURACIÓN V13 — CALENDARIO CORPORATIVO */
+.facturacion-filtros .facturacion-calendario-campo {
+  display: flex; flex-direction: column; gap: 5px; min-width: 145px;
+  color: #496458; font-size: 11px; font-weight: 750;
+}
+.facturacion-calendario-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 36px; width: 100%; box-sizing: border-box; padding: 7px 10px;
+  border: 1px solid #cbded4; border-radius: 8px; background: #fff;
+  color: #657e72; font: inherit; font-size: 12px; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.facturacion-calendario-trigger svg { flex: none; color: #087858; }
+.facturacion-calendario-trigger.con-fecha { color: #243a32; }
+.facturacion-calendario-trigger:hover, .facturacion-calendario-trigger.abierto { border-color: #159a75; background: #f4fbf7; }
+.facturacion-calendario-popover {
+  position: fixed; z-index: 12000; box-sizing: border-box; overflow: auto;
+  border: 1px solid #c4ded2; border-radius: 13px; background: #fff;
+  box-shadow: 0 12px 34px rgba(15, 65, 49, .20), 0 3px 8px rgba(15, 65, 49, .08);
+  font-family: inherit; font-size: 13px; line-height: 1.35; color: #243a32;
+  overscroll-behavior: contain; scrollbar-width: thin;
+}
+.facturacion-calendario-popover *, .facturacion-calendario-popover *::before { box-sizing: border-box; }
+.facturacion-calendario-popover button, .facturacion-calendario-popover select { font-family: inherit; font-size: 13px; cursor: pointer; }
+.facturacion-calendario-popover button:focus-visible, .facturacion-calendario-popover select:focus-visible { outline: 2px solid #159a75; outline-offset: 2px; }
+.facturacion-calendario-cabecera {
+  position: relative; padding: 13px 13px 12px; color: #fff;
+  background: linear-gradient(135deg,#0f766e,#087858 58%,#159a75);
+}
+.facturacion-calendario-titulo { display: flex; flex-direction: column; gap: 3px; padding-right: 28px; }
+.facturacion-calendario-titulo span { font-size: 10px; font-weight: 700; letter-spacing: .09em; color: #d6f5e8; }
+.facturacion-calendario-titulo strong { font-size: 20px; font-weight: 800; }
+.facturacion-calendario-cerrar { position: absolute; right: 10px; top: 10px; width: 30px; height: 30px; border: 0; border-radius: 7px; background: rgba(255,255,255,.13); color: #fff; font-size: 23px !important; line-height: 1; }
+.facturacion-calendario-navegacion { display: grid; grid-template-columns: 30px minmax(0,1fr) 78px 30px; gap: 5px; margin-top: 12px; }
+.facturacion-calendario-navegacion button, .facturacion-calendario-navegacion select { min-width: 0; height: 32px; border: 1px solid rgba(255,255,255,.35); border-radius: 7px; background: #fff; color: #145c49; font-weight: 700; }
+.facturacion-calendario-navegacion button { font-size: 24px; line-height: 1; padding: 0; }
+.facturacion-calendario-navegacion button:disabled { opacity: .45; cursor: not-allowed; }
+.facturacion-calendario-navegacion select { padding: 0 4px; }
+.facturacion-calendario-cabecera button:focus-visible, .facturacion-calendario-cabecera select:focus-visible { outline-color: #fff; }
+.facturacion-calendario-cuerpo { padding: 10px 12px 8px; }
+.facturacion-calendario-semana, .facturacion-calendario-dias { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; }
+.facturacion-calendario-semana { margin-bottom: 5px; }
+.facturacion-calendario-semana span { text-align: center; font-size: 11px; font-weight: 800; color: #607b70; padding: 4px 0; }
+.facturacion-calendario-dia { display: grid; place-items: center; height: 34px; min-width: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: #fff; color: #243a32; font-weight: 650; font-variant-numeric: tabular-nums; }
+.facturacion-calendario-dia.otro-mes { color: #82958c; }
+.facturacion-calendario-dia.hoy { border-color: #159a75; color: #087858; background: #eef9f2; }
+.facturacion-calendario-dia:hover:not(:disabled) { background: #dff2e8; color: #087858; }
+.facturacion-calendario-dia.seleccionado, .facturacion-calendario-dia.seleccionado:hover { background: #087858; border-color: #087858; color: #fff; font-weight: 800; }
+.facturacion-calendario-dia:disabled { opacity: .4; cursor: not-allowed; }
+.facturacion-calendario-leyenda { display: flex; justify-content: center; gap: 15px; padding-top: 9px; font-size: 10px; color: #607b70; }
+.facturacion-calendario-leyenda span { display: flex; align-items: center; gap: 5px; }
+.facturacion-calendario-leyenda i { width: 9px; height: 9px; border-radius: 3px; border: 1px solid #159a75; background: #eef9f2; }
+.facturacion-calendario-leyenda span:last-child i { background: #087858; }
+.facturacion-calendario-pie { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid #e0ebe5; background: #f7fbf9; }
+.facturacion-calendario-pie button { min-height: 32px; padding: 6px 16px; border: 1px solid #b9d9cd; border-radius: 7px; background: #fff; color: #087858; font-weight: 750; }
+.facturacion-calendario-pie button:last-child { background: #087858; color: #fff; border-color: #087858; }
+.facturacion-calendario-pie button:hover { filter: brightness(.96); }
+@media(max-width:850px) { .facturacion-filtros .facturacion-calendario-campo { flex: 1 1 145px; } }
+@media(prefers-reduced-motion:no-preference) { .facturacion-calendario-trigger { transition: border-color .15s, background-color .15s; } }

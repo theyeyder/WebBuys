@@ -349,7 +349,7 @@ export function generarInformeHtml({
 
   const generado = fechaGeneracion();
   const aviso = nota
-    ? `<p style="margin:12px 30px;padding:10px 14px;background:#f6faf8;border:1px solid #dce7e2;border-radius:8px;color:#52665d;font-size:12px;">${escaparHtml(nota)}</p>`
+    ? `<p style="margin:6px 16px;padding:6px 9px;background:#f6faf8;border:1px solid #dce7e2;border-radius:8px;color:#52665d;font-size:12px;">${escaparHtml(nota)}</p>`
     : "";
 
   return `<!DOCTYPE html>
@@ -395,122 +395,43 @@ export function generarInformeHtml({
   }
 
   .reporte-header {
-    position: relative;
-    padding: 26px 30px 24px;
-    color: #fff;
-    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 55%, var(--accent) 100%);
-  }
-
-  .reporte-header::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 3px;
-    background: rgba(255,255,255,.22);
-  }
-
-  .reporte-brand {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 24px;
+    gap: 14px;
+    padding: 10px 16px;
+    border-bottom: 2px solid var(--primary);
+    background: #fff;
   }
-
+  .reporte-brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .reporte-logo { width: 82px; height: 48px; object-fit: contain; flex-shrink: 0; }
   .reporte-brand-copy { min-width: 0; }
-
-  .reporte-brand-name {
-    margin: 0;
-    font-size: 25px;
-    line-height: 1.1;
-    font-weight: 900;
-    letter-spacing: -.03em;
-  }
-
-  .reporte-brand-meta {
-    margin-top: 6px;
-    color: rgba(255,255,255,.78);
-    font-size: 12px;
-    font-weight: 700;
-  }
-
-  .reporte-documento {
-    padding: 7px 11px;
-    border: 1px solid rgba(255,255,255,.28);
-    border-radius: 999px;
-    background: rgba(255,255,255,.12);
-    color: #fff;
-    font-size: 10px;
-    font-weight: 900;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    white-space: nowrap;
-  }
-
-  .reporte-title {
-    margin: 24px 0 0;
-    font-size: 30px;
-    line-height: 1.15;
-    font-weight: 900;
-    letter-spacing: -.03em;
-  }
-
-  .reporte-subtitle {
-    margin: 7px 0 0;
-    color: rgba(255,255,255,.84);
-    font-size: 13px;
-    font-weight: 700;
-  }
-
+  .reporte-brand-name { margin: 0; font-size: 17px; line-height: 1.2; font-weight: 800; overflow-wrap: anywhere; }
+  .reporte-brand-meta { margin-top: 3px; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+  .reporte-title { margin: 0; font-size: 19px; line-height: 1.2; color: var(--primary); text-align: right; flex: 1; overflow-wrap: anywhere; }
   .reporte-meta {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    padding: 18px 24px;
+    gap: 6px;
+    padding: 7px 16px;
     border-bottom: 1px solid var(--line);
     background: #fff;
   }
-
-  .reporte-meta-item {
-    min-width: 0;
-    padding: 11px 13px;
-    border: 1px solid var(--line-soft);
-    border-radius: 11px;
-    background: var(--surface-soft);
-  }
-
-  .reporte-meta-item span {
-    display: block;
-    margin-bottom: 4px;
-    color: var(--muted);
-    font-size: 10px;
-    font-weight: 900;
-    letter-spacing: .07em;
-    text-transform: uppercase;
-  }
-
-  .reporte-meta-item strong {
-    display: block;
-    overflow: hidden;
-    color: #23342e;
-    font-size: 13px;
-    font-weight: 900;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
+  .reporte-meta-item { min-width: 0; padding: 4px 8px; border: 1px solid var(--line-soft); border-radius: 5px; background: var(--surface-soft); }
+  .reporte-meta-item span { display: block; margin-bottom: 2px; color: var(--muted); font-size: 9px; font-weight: 700; text-transform: uppercase; }
+  .reporte-meta-item strong { display: block; color: #23342e; font-size: 11px; font-weight: 700; overflow-wrap: anywhere; }
 
   .reporte-kpis {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-    gap: 12px;
-    padding: 20px 24px 4px;
+    gap: 6px;
+    padding: 7px 16px 2px;
   }
 
   .reporte-kpi {
     position: relative;
-    min-height: 76px;
-    padding: 14px 16px 14px 19px;
+    min-height: 0;
+    padding: 6px 9px 6px 13px;
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: 13px;
@@ -521,8 +442,8 @@ export function generarInformeHtml({
     content: "";
     position: absolute;
     left: 0;
-    top: 13px;
-    bottom: 13px;
+    top: 5px;
+    bottom: 5px;
     width: 4px;
     border-radius: 0 8px 8px 0;
     background: linear-gradient(180deg, var(--primary-2), var(--accent));
@@ -530,7 +451,7 @@ export function generarInformeHtml({
 
   .reporte-kpi span {
     display: block;
-    margin-bottom: 7px;
+    margin-bottom: 3px;
     color: var(--muted);
     font-size: 10px;
     font-weight: 900;
@@ -541,18 +462,18 @@ export function generarInformeHtml({
   .reporte-kpi strong {
     display: block;
     color: #172b25;
-    font-size: 20px;
+    font-size: 15px;
     font-weight: 900;
   }
 
-  .reporte-table-section { padding: 20px 24px 26px; }
+  .reporte-table-section { padding: 9px 16px 14px; }
 
   .reporte-table-heading {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
   }
 
   .reporte-table-heading h2 {
@@ -678,10 +599,10 @@ export function generarInformeHtml({
   }
 
   @media (max-width: 560px) {
-    .reporte-header { padding: 22px 18px; }
-    .reporte-brand { flex-direction: column; }
-    .reporte-title { font-size: 24px; }
-    .reporte-meta { grid-template-columns: 1fr; padding: 14px; }
+    .reporte-header { flex-wrap: wrap; padding: 8px 12px; }
+    .reporte-brand { flex-basis: 100%; }
+    .reporte-title { font-size: 16px; text-align: left; }
+    .reporte-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 6px 12px; }
     .reporte-kpis, .reporte-table-section { padding-left: 14px; padding-right: 14px; }
   }
 
@@ -696,9 +617,18 @@ export function generarInformeHtml({
       box-shadow: none;
     }
     .reporte-header {
+      flex-wrap: nowrap; padding: 4px 0 6px; gap: 8px; break-inside: avoid;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
+    .reporte-brand { flex-basis: auto; }
+    .reporte-logo { width: 65px; height: 40px; }
+    .reporte-brand-name { font-size: 14px; }
+    .reporte-title { font-size: 16px; text-align: right; }
+    .reporte-meta { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 5px 0; gap: 4px; break-inside: avoid; }
+    .reporte-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 5px 0; gap: 4px; break-inside: avoid; }
+    .reporte-kpi strong { font-size: 12px; overflow-wrap: anywhere; }
+    .reporte-table-section { padding: 7px 0 10px; }
     .reporte-meta-item,
     .reporte-kpi,
     th,
@@ -718,15 +648,13 @@ export function generarInformeHtml({
   <main class="reporte-shell">
     <header class="reporte-header">
       <div class="reporte-brand">
+        ${empresa?.logoDataUrl ? `<img class="reporte-logo" src="${escaparHtml(empresa.logoDataUrl)}" alt="Logo de la empresa" />` : ""}
         <div class="reporte-brand-copy">
           <h1 class="reporte-brand-name">${escaparHtml(nombreEmpresa)}</h1>
           <div class="reporte-brand-meta">${escaparHtml(identificacion || "Sistema de gestión WebBuys")}</div>
         </div>
-        <div class="reporte-documento">Informe WebBuys</div>
       </div>
-
       <h2 class="reporte-title">${escaparHtml(titulo)}</h2>
-      <p class="reporte-subtitle">Información consolidada para el período seleccionado.</p>
     </header>
 
     <section class="reporte-meta">

@@ -647,3 +647,23 @@
     display: block !important;
   }
 }
+
+/* Cabecera corporativa compacta: solo impresión, sin alterar la vista del módulo. */
+@media print {
+  .rpu-page .rpu-print-header,
+  .informes-page--usuarios .informes-preview .rpu-print-header {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 0 0 8px;
+    padding: 4px 0 6px;
+    break-inside: avoid;
+  }
+  .rpu-print-brand { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+  .rpu-print-logo { width: 72px; height: 44px; object-fit: contain; flex-shrink: 0; }
+  .rpu-print-brand strong { display: block; font-size: 14px; overflow-wrap: anywhere; }
+  .rpu-print-document { flex: 1; text-align: right; min-width: 0; }
+  .rpu-print-header h1 { font-size: 15px; color: #0f766e; margin: 0; }
+  .rpu-print-header p { font-size: 10px; margin: 2px 0 0; overflow-wrap: anywhere; }
+}

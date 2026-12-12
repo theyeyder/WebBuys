@@ -380,3 +380,19 @@ body {
   }
 
 }
+
+/* Logo de Configuración > Empresa */
+.factura-identidad {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.factura-logo-empresa {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}

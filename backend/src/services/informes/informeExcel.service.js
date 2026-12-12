@@ -1,3 +1,4 @@
+import { agregarCabeceraExcel } from "./informeCabeceraExcel.service.js";
 import ExcelJS from "exceljs";
 
 /* =========================================================
@@ -211,45 +212,7 @@ export async function generarInformeExcel({
      CABECERA CORPORATIVA
   ======================================================= */
 
-  worksheet.mergeCells(`A1:${ultimaColumna}1`);
-  const marca = worksheet.getCell("A1");
-  marca.value = nombreEmpresa;
-  marca.font = {
-    name: "Aptos Display",
-    size: 20,
-    bold: true,
-    color: { argb: COLORES.white },
-  };
-  marca.alignment = {
-    vertical: "middle",
-    horizontal: "left",
-  };
-  marca.fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: COLORES.primary },
-  };
-  worksheet.getRow(1).height = 34;
-
-  worksheet.mergeCells(`A2:${ultimaColumna}2`);
-  const tituloCell = worksheet.getCell("A2");
-  tituloCell.value = titulo;
-  tituloCell.font = {
-    name: "Aptos Display",
-    size: 16,
-    bold: true,
-    color: { argb: COLORES.ink },
-  };
-  tituloCell.alignment = {
-    vertical: "middle",
-    horizontal: "left",
-  };
-  tituloCell.fill = {
-    type: "pattern",
-    pattern: "solid",
-    fgColor: { argb: COLORES.soft2 },
-  };
-  worksheet.getRow(2).height = 28;
+  agregarCabeceraExcel(workbook, worksheet, empresa, titulo, cantidadColumnas);
 
   const meta = [
     ["Período", `${tipo === "caja" || tipo === "cartera" ? fechaCorta(desde) : (desde || "No definido")}  →  ${tipo === "caja" || tipo === "cartera" ? fechaCorta(hasta) : (hasta || "No definido")}`],
@@ -259,6 +222,7 @@ export async function generarInformeExcel({
 
   meta.forEach(([etiqueta, valor], indice) => {
     const fila = 3 + indice;
+    worksheet.getRow(fila).height = 15;
 
     worksheet.getCell(`A${fila}`).value = etiqueta;
     worksheet.getCell(`A${fila}`).font = {
@@ -289,7 +253,7 @@ export async function generarInformeExcel({
     notaCell.alignment = { wrapText: true, vertical: "middle" };
     worksheet.getRow(6).height = 32;
   } else {
-    worksheet.getRow(6).height = 8;
+    worksheet.getRow(6).height = 4;
   }
 
   /* =======================================================
@@ -327,7 +291,7 @@ export async function generarInformeExcel({
     };
   });
 
-  filaEncabezado.height = 30;
+  filaEncabezado.height = 24;
 
   const firstDataRow = headerRowNumber + 1;
 
@@ -490,6 +454,8 @@ export async function generarInformeExcel({
     worksheet.getColumn(index + 1).width = anchoColumna(columna);
   });
 
+  if (cantidadColumnas === 2) worksheet.getColumn(2).width = Math.max(worksheet.getColumn(2).width || 0, 32);
+
   if (columnas.length > 0) {
     worksheet.autoFilter = {
       from: {
@@ -529,15 +495,12 @@ export async function generarInformeExcel({
     };
     const contadores = new Set(["cajas", "movimientos", "cierres", "cuentas"]);
     const hoja = workbook.addWorksheet("Resumen financiero");
-    hoja.columns = [{ width: 36 }, { width: 24 }];
-    hoja.mergeCells("A1:B1");
-    hoja.getCell("A1").value = `${titulo} · Indicadores`;
-    hoja.getCell("A1").font = { bold: true, size: 16, color: { argb: COLORES.primary } };
-    hoja.getRow(1).height = 30;
+    hoja.columns = [{ width: 36 }, { width: 32 }];
+    agregarCabeceraExcel(workbook, hoja, empresa, `${titulo} · Indicadores`, 2);
     hoja.addRow(["Período", `${fechaCorta(desde)} a ${fechaCorta(hasta)}`]);
     hoja.addRow(["Alcance", nota]);
-    hoja.getRow(3).height = 48;
-    hoja.getCell("B3").alignment = { wrapText: true, vertical: "top" };
+    hoja.getRow(4).height = 48;
+    hoja.getCell("B4").alignment = { wrapText: true, vertical: "top" };
     const cabecera = hoja.addRow(["Indicador", "Valor"]);
     cabecera.eachCell((cell) => {
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: COLORES.primary } };
@@ -548,7 +511,7 @@ export async function generarInformeExcel({
       fila.getCell(2).numFmt = contadores.has(clave) ? '#,##0' : '$ #,##0;[Red]-$ #,##0';
       fila.getCell(2).alignment = { horizontal: "right" };
     }
-    hoja.views = [{ state: "frozen", ySplit: 4 }];
+    hoja.views = [{ state: "frozen", ySplit: 5 }];
   }
 
   secciones.forEach((seccion, indice) => {
@@ -556,11 +519,7 @@ export async function generarInformeExcel({
     const filasSeccion = Array.isArray(seccion.filas) ? seccion.filas : [];
     if (!columnasSeccion.length) return;
     const hoja = workbook.addWorksheet(`Detalle ${indice + 1}`);
-    const ultima = hoja.getColumn(columnasSeccion.length).letter;
-    hoja.mergeCells(`A1:${ultima}1`);
-    hoja.getCell("A1").value = seccion.titulo || "Detalle adicional";
-    hoja.getCell("A1").font = { bold: true, size: 16, color: { argb: COLORES.primary } };
-    hoja.getRow(1).height = 32;
+    agregarCabeceraExcel(workbook, hoja, empresa, seccion.titulo || "Detalle adicional", columnasSeccion.length);
     const encabezado = hoja.getRow(3);
     columnasSeccion.forEach((columna, indiceColumna) => {
       const celda = encabezado.getCell(indiceColumna + 1);
@@ -570,7 +529,8 @@ export async function generarInformeExcel({
       celda.alignment = { wrapText: true, vertical: "middle" };
       hoja.getColumn(indiceColumna + 1).width = anchoColumna(columna);
     });
-    encabezado.height = 28;
+    encabezado.height = 24;
+    if (columnasSeccion.length <= 2) hoja.getColumn(2).width = Math.max(hoja.getColumn(2).width || 0, 32);
     filasSeccion.forEach((fila, indiceFila) => {
       const r = hoja.getRow(4 + indiceFila);
       columnasSeccion.forEach((columna, indiceColumna) => {

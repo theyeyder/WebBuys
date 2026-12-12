@@ -369,7 +369,7 @@ export async function generarInformePdf({
             },
           ],
           fillColor: COLORES.soft,
-          margin: [9, 8, 9, 8],
+          margin: [6, 4, 6, 4],
         })),
       ],
     },
@@ -383,7 +383,7 @@ export async function generarInformePdf({
       paddingTop: () => 0,
       paddingBottom: () => 0,
     },
-    margin: [0, 0, 0, 14],
+    margin: [0, 0, 0, 7],
   };
 
   const widths = columnas.map(anchoPdf);
@@ -447,64 +447,24 @@ export async function generarInformePdf({
 
     content: [
       {
-        table: {
-          widths: ["*", "auto"],
-          body: [
-            [
-              {
-                stack: [
-                  {
-                    text: nombreEmpresa,
-                    bold: true,
-                    fontSize: 18,
-                    color: COLORES.white,
-                    margin: [0, 0, 0, 3],
-                  },
-                  {
-                    text: detalleEmpresa || "Sistema de gestión WebBuys",
-                    fontSize: 7.5,
-                    color: "#DFF8F2",
-                  },
-                ],
-                fillColor: COLORES.primary,
-                margin: [12, 9, 10, 9],
-              },
-              {
-                text: "INFORME\nWEBBUYS",
-                bold: true,
-                fontSize: 8,
-                color: COLORES.white,
-                alignment: "center",
-                fillColor: COLORES.primary2,
-                margin: [12, 9, 12, 9],
-              },
-            ],
-          ],
-        },
-        layout: "noBorders",
-        margin: [0, 0, 0, 12],
+        columns: [
+          ...(empresa?.logoDataUrl ? [{ width: 68, stack: [{ image: empresa.logoDataUrl, fit: [68, 40], alignment: "center" }] }] : []),
+          { width: "*", stack: [
+            { text: nombreEmpresa, bold: true, fontSize: 13, color: COLORES.ink },
+            { text: detalleEmpresa || "Sistema de gestión WebBuys", fontSize: 8, color: COLORES.muted, margin: [0, 3, 0, 0] },
+          ] },
+          { width: "*", text: titulo, bold: true, fontSize: 14, color: COLORES.primary, alignment: "right" },
+        ],
+        columnGap: 8,
+        margin: [0, 0, 0, 5],
       },
-
-      {
-        text: titulo,
-        bold: true,
-        fontSize: 16,
-        color: COLORES.ink,
-        margin: [0, 0, 0, 4],
-      },
-
-      {
-        text: "Información consolidada para el período seleccionado",
-        fontSize: 8,
-        color: COLORES.muted,
-        margin: [0, 0, 0, 12],
-      },
+      { canvas: [{ type: "line", x1: 0, y1: 0, x2: (esHorizontal ? 841.89 : 595.28) - 48, y2: 0, lineWidth: 1, lineColor: COLORES.primary }], margin: [0, 0, 0, 6] },
 
       ...(nota ? [{
         text: nota,
         fontSize: 8,
         color: COLORES.muted,
-        margin: [0, 0, 0, 10],
+        margin: [0, 0, 0, 5],
       }] : []),
 
       {
@@ -517,13 +477,13 @@ export async function generarInformePdf({
                 bold: true,
                 fontSize: 7,
                 color: COLORES.primary,
-                margin: [6, 5, 4, 5],
+                margin: [6, 2, 4, 2],
                 fillColor: COLORES.soft2,
               },
               {
                 text: tipo === "caja" || tipo === "cartera" ? fechaCorta(desde) : (desde || "No definido"),
                 fontSize: 8,
-                margin: [4, 5, 8, 5],
+                margin: [4, 2, 8, 2],
                 fillColor: COLORES.soft,
               },
               {
@@ -531,13 +491,13 @@ export async function generarInformePdf({
                 bold: true,
                 fontSize: 7,
                 color: COLORES.primary,
-                margin: [6, 5, 4, 5],
+                margin: [6, 2, 4, 2],
                 fillColor: COLORES.soft2,
               },
               {
                 text: tipo === "caja" || tipo === "cartera" ? fechaCorta(hasta) : (hasta || "No definido"),
                 fontSize: 8,
-                margin: [4, 5, 8, 5],
+                margin: [4, 2, 8, 2],
                 fillColor: COLORES.soft,
               },
             ],
@@ -547,13 +507,13 @@ export async function generarInformePdf({
                 bold: true,
                 fontSize: 7,
                 color: COLORES.primary,
-                margin: [6, 5, 4, 5],
+                margin: [6, 2, 4, 2],
                 fillColor: COLORES.soft2,
               },
               {
                 text: usuario || "No definido",
                 fontSize: 8,
-                margin: [4, 5, 8, 5],
+                margin: [4, 2, 8, 2],
                 fillColor: COLORES.soft,
               },
               {
@@ -561,13 +521,13 @@ export async function generarInformePdf({
                 bold: true,
                 fontSize: 7,
                 color: COLORES.primary,
-                margin: [6, 5, 4, 5],
+                margin: [6, 2, 4, 2],
                 fillColor: COLORES.soft2,
               },
               {
                 text: fechaGeneracion(),
                 fontSize: 8,
-                margin: [4, 5, 8, 5],
+                margin: [4, 2, 8, 2],
                 fillColor: COLORES.soft,
               },
             ],
@@ -579,7 +539,7 @@ export async function generarInformePdf({
           hLineColor: () => COLORES.line,
           vLineColor: () => COLORES.line,
         },
-        margin: [0, 0, 0, 12],
+        margin: [0, 0, 0, 6],
       },
 
       metricasTable,

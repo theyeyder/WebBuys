@@ -17,7 +17,8 @@
     "jsonwebtoken": "latest",
     "morgan": "latest",
     "multer": "^2.2.0",
-    "pdfmake": "^0.3.11"
+    "pdfmake": "^0.3.11",
+    "sharp": "^0.34.1"
   },
   "devDependencies": {
     "nodemon": "latest",

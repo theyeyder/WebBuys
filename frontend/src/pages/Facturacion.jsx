@@ -1,8 +1,10 @@
 import {
+  Component,
   useEffect,
   useMemo,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 
 import useAutoRefresh
   from "../hooks/useAutoRefresh.js";
@@ -25,6 +27,7 @@ import {
   imprimirFactura,
 } from "../utils/facturaImpresion.js";
 
+import { obtenerEntrega } from "../services/entrega.service.js";
 import "../styles/facturacion.css";
 
 
@@ -185,7 +188,200 @@ function cantidadFacturableItem(
    COMPONENTE
 ========================================= */
 
+function pedidoDeFactura(factura) {
+  return factura.pedidoCodigo || factura.entrega?.pedidoCodigo || factura.pedido?.codigo || "-";
+}
+
+function clienteDeFactura(factura) {
+  return factura.clienteNombre || factura.cliente?.nombre || "-";
+}
+
+function normalizarBusqueda(valor) {
+  return String(valor ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
+
+function fechaFiltro(valor) {
+  if (!valor) return "";
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return "";
+  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
+}
+
+/* Calendario local de Facturación. Mantiene el valor YYYY-MM-DD de los filtros. */
+const mesesFactura = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+const diasFactura = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
+const diasFacturaLargos = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+const fechaLargaFactura = new Intl.DateTimeFormat("es-CO", { dateStyle: "full" });
+
+function diaCalendarioFactura(valor) {
+  if (valor) {
+    const [a, m, d] = valor.split("-").map(Number);
+    const fecha = new Date(a, m - 1, d, 12);
+    if (!Number.isNaN(fecha.getTime())) return fecha;
+  }
+  const hoy = new Date();
+  hoy.setHours(12, 0, 0, 0);
+  return hoy;
+}
+
+function fechaCambiadaFactura(fecha, anio, mes) {
+  const ultimo = new Date(anio, mes + 1, 0, 12).getDate();
+  return new Date(anio, mes, Math.min(fecha.getDate(), ultimo), 12);
+}
+
+class CalendarioFactura extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { abierto: false, dia: diaCalendarioFactura(props.valor), posicion: null };
+  }
+
+  componentDidUpdate(prevProps, prevState) {
+    if (this.state.abierto && !prevState.abierto) {
+      document.addEventListener("pointerdown", this.fuera, true);
+      document.addEventListener("focusin", this.fuera);
+      window.addEventListener("resize", this.ubicar);
+      window.addEventListener("scroll", this.alDesplazar, true);
+      this.ubicar(() => this.enfocarDia());
+    } else if (!this.state.abierto && prevState.abierto) {
+      this.quitarEventos();
+    }
+  }
+
+  componentWillUnmount() { this.quitarEventos(); }
+
+  quitarEventos = () => {
+    document.removeEventListener("pointerdown", this.fuera, true);
+    document.removeEventListener("focusin", this.fuera);
+    window.removeEventListener("resize", this.ubicar);
+    window.removeEventListener("scroll", this.alDesplazar, true);
+  };
+
+  fuera = (e) => {
+    if (!this.boton?.contains(e.target) && !this.panel?.contains(e.target)) this.cerrar(false);
+  };
+
+  alDesplazar = (e) => {
+    if (!(e.target instanceof Node) || !this.panel?.contains(e.target)) this.ubicar();
+  };
+
+  ubicar = (callback) => {
+    if (!this.state.abierto || !this.boton || !this.panel) return;
+    const rect = this.boton.getBoundingClientRect();
+    const margen = 8;
+    const ancho = Math.min(320, window.innerWidth - margen * 2);
+    const alto = this.panel.scrollHeight + 2;
+    const abajo = window.innerHeight - rect.bottom - margen - 6;
+    const arriba = rect.top - margen - 6;
+    if (rect.bottom < 0 || rect.top > window.innerHeight) { this.cerrar(false); return; }
+    const haciaArriba = abajo < alto && arriba > abajo;
+    const maxHeight = Math.max(0, haciaArriba ? arriba : abajo);
+    const top = haciaArriba ? Math.max(margen, rect.top - 6 - Math.min(alto, maxHeight)) : rect.bottom + 6;
+    const left = Math.max(margen, Math.min(rect.left, window.innerWidth - ancho - margen));
+    this.setState({ posicion: { top, left, width: ancho, maxHeight, visibility: "visible" } }, typeof callback === "function" ? callback : undefined);
+  };
+
+  abrir = () => this.setState({ abierto: true, dia: diaCalendarioFactura(this.props.valor), posicion: null });
+
+  cerrar = (devolverFoco = true) => {
+    if (!this.state.abierto) return;
+    this.setState({ abierto: false, posicion: null }, () => { if (devolverFoco) this.boton?.focus(); });
+  };
+
+  elegir = (valor) => {
+    this.props.onChange(valor);
+    this.cerrar();
+  };
+
+  enfocarDia = () => {
+    this.panel?.querySelector(`[data-dia="${fechaFiltro(this.state.dia)}"]`)?.focus({ preventScroll: true });
+  };
+
+  moverMes = (delta) => {
+    this.setState(({ dia }) => ({ dia: fechaCambiadaFactura(dia, dia.getFullYear(), dia.getMonth() + delta) }));
+  };
+
+  tecladoDia = (e) => {
+    const dia = this.state.dia;
+    let nuevo = new Date(dia);
+    const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (delta) nuevo.setDate(nuevo.getDate() + delta);
+    else if (e.key === "Home") nuevo.setDate(nuevo.getDate() - (nuevo.getDay() + 6) % 7);
+    else if (e.key === "End") nuevo.setDate(nuevo.getDate() + 6 - (nuevo.getDay() + 6) % 7);
+    else if (e.key === "PageUp" || e.key === "PageDown") {
+      const paso = e.key === "PageUp" ? -1 : 1;
+      nuevo = fechaCambiadaFactura(dia, dia.getFullYear() + (e.shiftKey ? paso : 0), dia.getMonth() + (e.shiftKey ? 0 : paso));
+    } else return;
+    e.preventDefault();
+    if (nuevo.getFullYear() < 1900 || nuevo.getFullYear() > 2100) return;
+    this.setState({ dia: nuevo }, this.enfocarDia);
+  };
+
+  tecladoPanel = (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); this.cerrar(); }
+    if (e.key === "Tab") {
+      const controles = Array.from(this.panel.querySelectorAll("button:not([disabled]), select")).filter(n => n.tabIndex >= 0);
+      if ((e.shiftKey && e.target === controles[0]) || (!e.shiftKey && e.target === controles[controles.length - 1])) {
+        e.preventDefault(); this.cerrar();
+      }
+    }
+  };
+
+  render() {
+    const { etiqueta, valor } = this.props;
+    const { abierto, dia, posicion } = this.state;
+    const id = `facturacion-calendario-${etiqueta.toLowerCase()}`;
+    const anio = dia.getFullYear();
+    const mes = dia.getMonth();
+    const inicio = new Date(anio, mes, 1, 12);
+    inicio.setDate(1 - (inicio.getDay() + 6) % 7);
+    const hoy = fechaFiltro(new Date());
+    const texto = valor ? valor.split("-").reverse().join("/") : "dd/mm/aaaa";
+    return <div className="facturacion-calendario-campo">
+      <span id={`${id}-etiqueta`}>{etiqueta}</span>
+      <button type="button" ref={n => { this.boton = n; }} className={`facturacion-calendario-trigger${abierto ? " abierto" : ""}${valor ? " con-fecha" : ""}`} aria-label={`${etiqueta}: ${valor ? texto : "seleccionar fecha"}`} aria-haspopup="dialog" aria-expanded={abierto} aria-controls={abierto ? id : undefined} onClick={() => abierto ? this.cerrar() : this.abrir()} onKeyDown={e => { if (!abierto && e.key === "ArrowDown") { e.preventDefault(); this.abrir(); } }}>
+        <span>{texto}</span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2"/></svg>
+      </button>
+      {abierto && createPortal(<div id={id} ref={n => { this.panel = n; }} role="dialog" aria-label={`Seleccionar fecha ${etiqueta.toLowerCase()}`} className="facturacion-calendario-popover" style={posicion || { top: 0, left: 0, width: 320, visibility: "hidden" }} onKeyDown={this.tecladoPanel}>
+        <div className="facturacion-calendario-cabecera">
+          <div className="facturacion-calendario-titulo"><span>FECHA {etiqueta.toUpperCase()}</span><strong>{mesesFactura[mes]} {anio}</strong></div>
+          <button type="button" className="facturacion-calendario-cerrar" aria-label="Cerrar calendario" onClick={() => this.cerrar()}>×</button>
+          <div className="facturacion-calendario-navegacion">
+            <button type="button" aria-label="Mes anterior" disabled={anio === 1900 && mes === 0} onClick={() => this.moverMes(-1)}>‹</button>
+            <select aria-label="Mes" value={mes} onChange={e => this.setState({ dia: fechaCambiadaFactura(dia, anio, Number(e.target.value)) })}>{mesesFactura.map((m, i) => <option key={m} value={i}>{m}</option>)}</select>
+            <select aria-label="Año" value={anio} onChange={e => this.setState({ dia: fechaCambiadaFactura(dia, Number(e.target.value), mes) })}>{Array.from({ length: 201 }, (_, i) => 1900 + i).map(a => <option key={a} value={a}>{a}</option>)}</select>
+            <button type="button" aria-label="Mes siguiente" disabled={anio === 2100 && mes === 11} onClick={() => this.moverMes(1)}>›</button>
+          </div>
+        </div>
+        <div className="facturacion-calendario-cuerpo">
+          <div className="facturacion-calendario-semana" aria-hidden="true">{diasFactura.map((d, i) => <span key={d} title={diasFacturaLargos[i]}>{d}</span>)}</div>
+          <div className="facturacion-calendario-dias">
+            {Array.from({ length: 42 }, (_, i) => {
+              const f = new Date(inicio); f.setDate(inicio.getDate() + i);
+              const iso = fechaFiltro(f);
+              const clases = ["facturacion-calendario-dia", f.getMonth() !== mes && "otro-mes", iso === hoy && "hoy", iso === valor && "seleccionado"].filter(Boolean).join(" ");
+              return <button type="button" key={iso} data-dia={iso} className={clases} disabled={f.getFullYear() < 1900 || f.getFullYear() > 2100} aria-label={fechaLargaFactura.format(f)} aria-pressed={iso === valor} aria-current={iso === hoy ? "date" : undefined} tabIndex={iso === fechaFiltro(dia) ? 0 : -1} onFocus={() => { if (iso !== fechaFiltro(this.state.dia) && f.getMonth() === mes) this.setState({ dia: f }); }} onKeyDown={this.tecladoDia} onClick={() => this.elegir(iso)}>{f.getDate()}</button>;
+            })}
+          </div>
+          <div className="facturacion-calendario-leyenda"><span><i/> Hoy</span><span><i/> Seleccionada</span></div>
+        </div>
+        <div className="facturacion-calendario-pie"><button type="button" onClick={() => this.elegir("")}>Limpiar</button><button type="button" onClick={() => this.elegir(hoy)}>Hoy</button></div>
+      </div>, document.body)}
+    </div>;
+  }
+}
+
 export default function Facturacion() {
+  const [vista, setVista] = useState("facturas");
+  const [busquedaFactura, setBusquedaFactura] = useState("");
+  const [estadoFactura, setEstadoFactura] = useState("");
+  const [desde, setDesde] = useState("");
+  const [hasta, setHasta] = useState("");
+  const [pagina, setPagina] = useState(1);
+  const [porPagina, setPorPagina] = useState(10);
+  const [facturaId, setFacturaId] = useState(null);
+  const [mostrarDetalle, setMostrarDetalle] = useState(false);
+  const [detalleEntrega, setDetalleEntrega] = useState(null);
+  const [errorDetalle, setErrorDetalle] = useState("");
 
   const [
     facturas,
@@ -627,6 +823,96 @@ export default function Facturacion() {
 
 
   /* =========================================
+     CONSULTA DE FACTURAS
+  ========================================= */
+  const indicadores = useMemo(() => {
+    const anuladas = facturas.filter(f => f.estado === "Anulada").length;
+    return {
+      anuladas,
+      emitidas: facturas.length - anuladas,
+      total: facturas.filter(f => f.estado !== "Anulada").reduce((suma, f) => suma + Number(f.total || 0), 0),
+    };
+  }, [facturas]);
+
+  const rangoInvalido = Boolean(desde && hasta && desde > hasta);
+  const facturasFiltradas = useMemo(() => {
+    if (rangoInvalido) return [];
+    const texto = normalizarBusqueda(busquedaFactura);
+    return facturas.filter(f => {
+      const estado = f.estado || "Emitida";
+      const fecha = fechaFiltro(f.createdAt);
+      if (estadoFactura && estado !== estadoFactura) return false;
+      if (desde && (!fecha || fecha < desde)) return false;
+      if (hasta && (!fecha || fecha > hasta)) return false;
+      return !texto || [f.codigo, pedidoDeFactura(f), clienteDeFactura(f), f.clienteDocumento, f.cliente?.documento, f.cliente?.codigo].some(v => normalizarBusqueda(v).includes(texto));
+    });
+  }, [facturas, busquedaFactura, estadoFactura, desde, hasta, rangoInvalido]);
+  const totalPaginas = Math.max(1, Math.ceil(facturasFiltradas.length / porPagina));
+  const paginaActual = Math.min(pagina, totalPaginas);
+  const facturasVisibles = facturasFiltradas.slice((paginaActual - 1) * porPagina, paginaActual * porPagina);
+  const facturaSeleccionada = facturasFiltradas.find(f => f._id === facturaId) || null;
+  const entregaIdActual = entregaSeleccionada?._id;
+  const entregaVista = detalleEntrega?._id === entregaIdActual ? detalleEntrega : null;
+
+  useEffect(() => {
+    if (pagina > totalPaginas) setPagina(totalPaginas);
+  }, [pagina, totalPaginas]);
+
+  useEffect(() => {
+    if (entregaIdActual && !entregasDisponibles.some(e => e._id === entregaIdActual)) {
+      setEntregaSeleccionada(null);
+    }
+  }, [entregasDisponibles, entregaIdActual]);
+
+  useEffect(() => {
+    let vigente = true;
+    setDetalleEntrega(null);
+    setErrorDetalle("");
+    if (entregaIdActual) {
+      obtenerEntrega(entregaIdActual).then(data => {
+        if (!data || data._id !== entregaIdActual) throw new Error("Detalle de entrega no disponible");
+        if (vigente) setDetalleEntrega(data);
+      }).catch(() => {
+        if (vigente) setErrorDetalle("No se pudo consultar el detalle de la entrega. Los valores definitivos se registran en el servidor al facturar.");
+      });
+    }
+    return () => { vigente = false; };
+  }, [entregaIdActual]);
+
+  function cerrarFactura() {
+    setFacturaId(null);
+    setMostrarDetalle(false);
+  }
+
+  function cambiarFiltro(setter, valor) {
+    setter(valor);
+    setPagina(1);
+    cerrarFactura();
+  }
+
+  function limpiarFiltrosFactura() {
+    setBusquedaFactura("");
+    setEstadoFactura("");
+    setDesde("");
+    setHasta("");
+    setPagina(1);
+    cerrarFactura();
+  }
+
+  function cambiarVista(nuevaVista) {
+    setVista(nuevaVista);
+    cerrarFactura();
+  }
+
+  function mostrarFacturasCreadas(creadas) {
+    if (!creadas.length) return;
+    setFacturas(actuales => [...creadas.slice().reverse(), ...actuales.filter(f => !creadas.some(nueva => nueva._id === f._id))]);
+    limpiarFiltrosFactura();
+    setVista("facturas");
+    if (creadas.length === 1) setFacturaId(creadas[0]._id);
+  }
+
+  /* =========================================
      SELECCIONAR ENTREGA
   ========================================= */
 
@@ -801,12 +1087,11 @@ export default function Facturacion() {
       );
 
 
-      await crearFactura({
-
-        entrega:
-          entregaSeleccionada._id,
-
+      const resultado = await crearFactura({
+        entrega: entregaSeleccionada._id,
       });
+      if (resultado?.factura?._id) mostrarFacturasCreadas([resultado.factura]);
+      else { limpiarFiltrosFactura(); setVista("facturas"); }
 
 
       setMensaje(
@@ -908,8 +1193,8 @@ export default function Facturacion() {
       );
 
 
-      let creadas =
-        0;
+      let creadas = 0;
+      const nuevasFacturas = [];
 
 
       const errores =
@@ -923,10 +1208,8 @@ export default function Facturacion() {
 
         try {
 
-          await crearFactura({
-            entrega:
-              entrega._id,
-          });
+          const resultado = await crearFactura({ entrega: entrega._id });
+          if (resultado?.factura?._id) nuevasFacturas.push(resultado.factura);
 
 
           creadas +=
@@ -992,16 +1275,12 @@ export default function Facturacion() {
       }
 
 
-      setEntregasSeleccionadas(
-        []
-      );
-
-
-      setEntregaSeleccionada(
-        null
-      );
-
-
+      setEntregasSeleccionadas([]);
+      setEntregaSeleccionada(null);
+      if (creadas > 0) {
+        if (nuevasFacturas.length) mostrarFacturasCreadas(nuevasFacturas);
+        else { limpiarFiltrosFactura(); setVista("facturas"); }
+      }
       await cargarDatos();
 
 
@@ -1062,10 +1341,8 @@ export default function Facturacion() {
       );
 
 
-      await anularFactura(
-        factura._id,
-        motivo.trim()
-      );
+      const resultado = await anularFactura(factura._id, motivo.trim());
+      if (resultado?.factura?._id) setFacturas(actuales => actuales.map(f => f._id === factura._id ? resultado.factura : f));
 
 
       setMensaje(
@@ -1144,9 +1421,8 @@ export default function Facturacion() {
       );
 
 
-      await revertirFactura(
-        factura._id
-      );
+      const resultado = await revertirFactura(factura._id);
+      if (resultado?.factura?._id) setFacturas(actuales => actuales.map(f => f._id === factura._id ? resultado.factura : f));
 
 
       setMensaje(
@@ -1219,6 +1495,17 @@ export default function Facturacion() {
       <main className="facturacion-content">
 
 
+        <div className="facturacion-indicadores" aria-label="Resumen general de facturación">
+          <div><span>Entregas por facturar</span><strong>{entregasDisponibles.length}</strong></div>
+          <div><span>Facturas generadas</span><strong>{facturas.length}</strong><small>{indicadores.emitidas} vigentes</small></div>
+          <div><span>Total facturado vigente</span><strong>{moneda(indicadores.total)}</strong><small>Excluye anuladas</small></div>
+          <div className="facturacion-indicador-anuladas"><span>Facturas anuladas</span><strong>{indicadores.anuladas}</strong></div>
+        </div>
+        <nav className="facturacion-vistas" aria-label="Secciones de facturación">
+          <button type="button" aria-pressed={vista === "facturas"} className={vista === "facturas" ? "activa" : ""} onClick={() => cambiarVista("facturas")}>Facturas generadas <span>{facturas.length}</span></button>
+          <button type="button" aria-pressed={vista === "entregas"} className={vista === "entregas" ? "activa" : ""} onClick={() => cambiarVista("entregas")}>Entregas para facturar <span>{entregasDisponibles.length}</span></button>
+        </nav>
+        {vista === "entregas" && <>
         {/* BARRA DE ACCIONES */}
 
         <div className="facturacion-actions-bar">
@@ -1268,6 +1555,7 @@ export default function Facturacion() {
               className="facturacion-generar-btn"
               disabled={
                 !entregaSeleccionada ||
+                !entregasDisponibles.some(e => e._id === entregaSeleccionada._id) ||
                 generando ||
                 generandoMultiples
               }
@@ -1291,7 +1579,7 @@ export default function Facturacion() {
         </div>
 
 
-        <div className="facturacion-layout">
+        <div className={`facturacion-layout ${entregasDisponibles.length === 0 ? "facturacion-layout-vacio" : ""}`}>
 
 
           {/* ENTREGAS FINALIZADAS */}
@@ -1558,7 +1846,7 @@ export default function Facturacion() {
 
           {/* VISTA PREVIA */}
 
-          <section className="facturacion-panel facturacion-preview-panel">
+          {entregasDisponibles.length > 0 && <section className="facturacion-panel facturacion-preview-panel">
 
             {!entregaSeleccionada ? (
 
@@ -1574,6 +1862,12 @@ export default function Facturacion() {
 
               </div>
 
+            ) : !entregaVista ? (
+              <div className="facturacion-preview-empty" aria-live="polite">
+                <h3>{errorDetalle ? "Detalle no disponible" : "Consultando entrega..."}</h3>
+                <p>{errorDetalle || "Cargando los productos y valores finales."}</p>
+                <p>Pedido {entregaSeleccionada.pedidoCodigo} · {moneda(entregaSeleccionada.total)}</p>
+              </div>
             ) : (
 
               <>
@@ -1627,9 +1921,9 @@ export default function Facturacion() {
 
                     <strong>
 
-                      {entregaSeleccionada
+                      {entregaVista
                         .clienteNombre ||
-                        entregaSeleccionada
+                        entregaVista
                           .cliente
                           ?.nombre ||
                         "Cliente"}
@@ -1647,7 +1941,7 @@ export default function Facturacion() {
 
                     <strong>
 
-                      {entregaSeleccionada
+                      {entregaVista
                         .cliente
                         ?.documento ||
                         "-"}
@@ -1666,7 +1960,7 @@ export default function Facturacion() {
                     <strong>
 
                       {obtenerNombrePersonal(
-                        entregaSeleccionada
+                        entregaVista
                           .pedido
                           ?.empleado
                       )}
@@ -1685,7 +1979,7 @@ export default function Facturacion() {
                     <strong>
 
                       {obtenerNombrePersonal(
-                        entregaSeleccionada
+                        entregaVista
                           .repartidor
                       )}
 
@@ -1702,10 +1996,10 @@ export default function Facturacion() {
 
                     <strong>
 
-                      {entregaSeleccionada
+                      {entregaVista
                         .empacador
                         ? obtenerNombrePersonal(
-                            entregaSeleccionada
+                            entregaVista
                               .empacador
                           )
                         : "—"}
@@ -1724,11 +2018,11 @@ export default function Facturacion() {
                     <strong>
 
                       {fechaColombia(
-                        entregaSeleccionada
+                        entregaVista
                           .fechaEntregaReal ||
-                        entregaSeleccionada
+                        entregaVista
                           .updatedAt ||
-                        entregaSeleccionada
+                        entregaVista
                           .fechaProgramada
                       )}
 
@@ -1745,7 +2039,7 @@ export default function Facturacion() {
 
                     <strong>
 
-                      {entregaSeleccionada
+                      {entregaVista
                         .metodoPago ||
                         "-"}
 
@@ -1810,7 +2104,7 @@ export default function Facturacion() {
                       <tbody>
 
                         {(
-                          entregaSeleccionada
+                          entregaVista
                             .items ||
                           []
                         ).map(
@@ -1921,7 +2215,7 @@ export default function Facturacion() {
                     <strong>
 
                       {moneda(
-                        entregaSeleccionada
+                        entregaVista
                           .subtotal
                       )}
 
@@ -1939,7 +2233,7 @@ export default function Facturacion() {
                     <strong>
 
                       {moneda(
-                        entregaSeleccionada
+                        entregaVista
                           .descuento
                       )}
 
@@ -1957,7 +2251,7 @@ export default function Facturacion() {
                     <strong>
 
                       {moneda(
-                        entregaSeleccionada
+                        entregaVista
                           .total
                       )}
 
@@ -1971,290 +2265,72 @@ export default function Facturacion() {
 
             )}
 
-          </section>
-
+          </section>}
         </div>
-
+        </>}
 
         {/* FACTURAS GENERADAS */}
-
-        <section className="facturacion-panel facturacion-generadas">
-
+        {vista === "facturas" && <section className="facturacion-panel facturacion-generadas">
           <div className="facturacion-panel-header">
+            <div><h3>Facturas generadas</h3><span>Selecciona una factura para consultar sus acciones.</span></div>
+            <button type="button" className="facturacion-generar-btn" onClick={() => cambiarVista("entregas")}>+ Generar factura</button>
+          </div>
+          <div className="facturacion-filtros">
+            <label className="facturacion-filtro-busqueda">Buscar factura
+              <input type="search" placeholder="Factura, pedido, cliente o documento..." value={busquedaFactura} onChange={e => cambiarFiltro(setBusquedaFactura, e.target.value)} />
+            </label>
+            <CalendarioFactura etiqueta="Desde" valor={desde} onChange={valor => cambiarFiltro(setDesde, valor)} />
+            <CalendarioFactura etiqueta="Hasta" valor={hasta} onChange={valor => cambiarFiltro(setHasta, valor)} />
+            <label>Estado<select value={estadoFactura} onChange={e => cambiarFiltro(setEstadoFactura, e.target.value)}><option value="">Todos</option><option value="Emitida">Emitida</option><option value="Anulada">Anulada</option></select></label>
+            <button type="button" className="facturacion-consulta-btn" onClick={limpiarFiltrosFactura}>Limpiar filtros</button>
+          </div>
+          {rangoInvalido && <p className="facturacion-aviso" role="alert">La fecha inicial no puede ser posterior a la fecha final.</p>}
 
-            <div>
-
-              <h3>
-                Facturas generadas
-              </h3>
-
-              <span>
-                {
-                  facturas.length
-                } factura(s)
-              </span>
-
+          {facturaSeleccionada && <div className="facturacion-ficha" aria-label="Factura seleccionada">
+            <div className="facturacion-ficha-cabecera">
+              <div><small>Factura seleccionada</small><h2>{facturaSeleccionada.codigo}</h2><p>{clienteDeFactura(facturaSeleccionada)}</p></div>
+              <div className="facturacion-ficha-importe"><small>Total</small><strong>{moneda(facturaSeleccionada.total)}</strong><span className={`facturacion-status ${facturaSeleccionada.estado === "Anulada" ? "facturacion-status-anulada" : ""}`}>{facturaSeleccionada.estado || "Emitida"}</span></div>
+              <button type="button" className="facturacion-consulta-btn" onClick={cerrarFactura} aria-label="Cerrar selección">× Cerrar</button>
             </div>
+            <div className="facturacion-ficha-meta"><span>Pedido: <b>{pedidoDeFactura(facturaSeleccionada)}</b></span><span>Fecha: <b>{fechaColombia(facturaSeleccionada.createdAt)}</b></span><span>Documento: <b>{facturaSeleccionada.clienteDocumento || facturaSeleccionada.cliente?.documento || "-"}</b></span><span>Pago: <b>{facturaSeleccionada.metodoPago || "-"}</b></span></div>
+            <div className="facturacion-ficha-acciones">
+              <button type="button" className="facturacion-consulta-btn" aria-expanded={mostrarDetalle} onClick={() => setMostrarDetalle(v => !v)}>{mostrarDetalle ? "Ocultar detalle" : "Ver factura"}</button>
+              <button type="button" className="facturacion-consulta-btn" onClick={() => imprimirFactura(facturaSeleccionada)}>🖨️ Imprimir / guardar PDF</button>
+              {facturaSeleccionada.estado !== "Anulada" ? <button type="button" className="facturacion-consulta-btn facturacion-consulta-peligro" disabled={procesandoFactura !== null} onClick={() => manejarAnularFactura(facturaSeleccionada)}>🚫 Anular factura</button> : !facturaSeleccionada.fechaReversion ? <button type="button" className="facturacion-consulta-btn" disabled={procesandoFactura !== null} onClick={() => manejarRevertirFactura(facturaSeleccionada)}>↩️ Revertir anulación</button> : <span className="facturacion-revertida">✔️ Entrega habilitada para volver a facturar</span>}
+            </div>
+            {facturaSeleccionada.estado === "Anulada" && <div className="facturacion-motivo"><strong>Motivo de anulación:</strong> {facturaSeleccionada.motivoAnulacion || "No registrado"}{facturaSeleccionada.fechaAnulacion && <span> · {fechaColombia(facturaSeleccionada.fechaAnulacion)}</span>}{facturaSeleccionada.fechaReversion && <span> · Revertida: {fechaColombia(facturaSeleccionada.fechaReversion)}</span>}</div>}
+            {mostrarDetalle && <div className="facturacion-ficha-detalle">
+              <h3>Productos facturados</h3>
+              <div className="facturacion-table-wrap"><table className="facturacion-table"><thead><tr><th>Producto</th><th>Presentación</th><th>Cantidad</th><th>Precio aplicado</th><th>Subtotal</th></tr></thead><tbody>
+                {(facturaSeleccionada.items || []).map((item, i) => <tr key={item._id || i}><td>{item.nombre || item.producto?.nombre || "-"}</td><td>{item.presentacionNombre || "-"}</td><td>{item.cantidad ?? "-"} {item.unidad || (item.tipoVenta === "Peso" ? "KG" : "")}</td><td>{moneda(item.precioAplicado)}</td><td>{moneda(item.subtotal)}</td></tr>)}
+                {!facturaSeleccionada.items?.length && <tr><td colSpan={5} className="facturacion-lista-vacia">No hay productos disponibles en el registro.</td></tr>}
+              </tbody></table></div>
+              <div className="facturacion-ficha-totales"><span>Subtotal <b>{moneda(facturaSeleccionada.subtotal)}</b></span><span>Descuento <b>{moneda(facturaSeleccionada.descuento)}</b></span><span>IVA <b>{moneda(facturaSeleccionada.iva)}</b></span><span>Total <b>{moneda(facturaSeleccionada.total)}</b></span></div>
+              {facturaSeleccionada.observaciones && <p>Observaciones: {facturaSeleccionada.observaciones}</p>}
+            </div>}
+          </div>}
 
-          </div>
-
-
-          <div className="facturacion-table-wrap">
-
+          <div className="facturacion-table-wrap facturacion-listado-scroll">
             <table className="facturacion-table facturacion-facturas-table">
-
-              <thead>
-
-                <tr>
-
-                  <th>
-                    Factura
-                  </th>
-
-                  <th>
-                    Pedido
-                  </th>
-
-                  <th>
-                    Cliente
-                  </th>
-
-                  <th>
-                    Fecha
-                  </th>
-
-                  <th>
-                    Total
-                  </th>
-
-                  <th>
-                    Estado
-                  </th>
-
-                  <th>
-                    Imprimir
-                  </th>
-
-                  <th>
-                    Acción
-                  </th>
-
-                </tr>
-
-              </thead>
-
-
+              <thead><tr><th>Factura</th><th>Pedido</th><th>Cliente</th><th>Fecha</th><th>Total</th><th>Estado</th></tr></thead>
               <tbody>
-
-                {facturas.length ===
-                  0 ? (
-
-                  <tr>
-
-                    <td
-                      colSpan="8"
-                      className="facturacion-empty"
-                    >
-
-                      No hay facturas generadas.
-
-                    </td>
-
-                  </tr>
-
-                ) : (
-
-                  facturas.map(
-                    (factura) => {
-
-                      const pedidoCodigo =
-                        factura.entrega
-                          ?.pedidoCodigo ||
-                        factura.pedido
-                          ?.codigo ||
-                        factura.pedidoCodigo ||
-                        "-";
-
-
-                      return (
-
-                        <tr
-                          key={
-                            factura._id
-                          }
-                        >
-
-                          <td>
-
-                            <strong className="facturacion-code">
-
-                              {
-                                factura.codigo
-                              }
-
-                            </strong>
-
-                          </td>
-
-
-                          <td>
-
-                            {pedidoCodigo}
-
-                          </td>
-
-
-                          <td>
-
-                            {factura.cliente
-                              ?.nombre ||
-                              factura.clienteNombre ||
-                              "-"}
-
-                          </td>
-
-
-                          <td>
-
-                            {fechaColombia(
-                              factura.createdAt
-                            )}
-
-                          </td>
-
-
-                          <td>
-
-                            <strong>
-
-                              {moneda(
-                                factura.total
-                              )}
-
-                            </strong>
-
-                          </td>
-
-
-                          <td>
-
-                            <span
-                              className={
-                                `facturacion-status ${
-                                  factura.estado ===
-                                  "Anulada"
-                                    ? "facturacion-status-anulada"
-                                    : ""
-                                }`
-                              }
-                            >
-
-                              {factura.estado ||
-                                "Emitida"}
-
-                            </span>
-
-                          </td>
-
-
-                          <td className="facturacion-print-cell">
-
-                            <button
-                              type="button"
-                              className="facturacion-action-btn facturacion-action-print"
-                              onClick={() =>
-                                imprimirFactura(
-                                  factura
-                                )
-                              }
-                              title="Imprimir factura"
-                              aria-label={`Imprimir factura ${factura.codigo}`}
-                            >
-                              🖨️
-                            </button>
-
-                          </td>
-
-
-                          <td>
-
-                            <div className="facturacion-row-actions">
-
-                              {factura.estado ===
-                                "Anulada" &&
-                              !factura.fechaReversion ? (
-
-                                <button
-                                  type="button"
-                                  className="facturacion-action-btn facturacion-action-revert"
-                                  onClick={() =>
-                                    manejarRevertirFactura(
-                                      factura
-                                    )
-                                  }
-                                  disabled={
-                                    procesandoFactura ===
-                                    factura._id
-                                  }
-                                  title="Revertir anulación"
-                                  aria-label={`Revertir factura ${factura.codigo}`}
-                                >
-                                  ↩️
-                                </button>
-
-                              ) : factura.estado ===
-                                "Anulada" ? (
-
-                                <span
-                                  className="facturacion-action-placeholder"
-                                  title="Factura revertida: la entrega ya puede facturarse nuevamente"
-                                  aria-label="Factura revertida"
-                                >
-                                  ✔️
-                                </span>
-
-                              ) : (
-
-                                <button
-                                  type="button"
-                                  className="facturacion-action-btn facturacion-action-cancel"
-                                  onClick={() =>
-                                    manejarAnularFactura(
-                                      factura
-                                    )
-                                  }
-                                  disabled={
-                                    procesandoFactura ===
-                                    factura._id
-                                  }
-                                  title="Anular factura"
-                                  aria-label={`Anular factura ${factura.codigo}`}
-                                >
-                                  🚫
-                                </button>
-
-                              )}
-
-                            </div>
-
-                          </td>
-
-                        </tr>
-
-                      );
-
-                    }
-                  )
-
-                )}
-
+                {facturasVisibles.map(factura => <tr key={factura._id} className={facturaId === factura._id ? "facturacion-fila-activa" : ""} onClick={() => { setFacturaId(factura._id); setMostrarDetalle(false); }}>
+                  <td><button type="button" className="facturacion-codigo-btn" aria-pressed={facturaId === factura._id} onClick={e => { e.stopPropagation(); setFacturaId(factura._id); setMostrarDetalle(false); }}>{factura.codigo}</button></td>
+                  <td>{pedidoDeFactura(factura)}</td><td>{clienteDeFactura(factura)}</td><td>{fechaColombia(factura.createdAt)}</td><td><strong>{moneda(factura.total)}</strong></td>
+                  <td><span className={`facturacion-status ${factura.estado === "Anulada" ? "facturacion-status-anulada" : ""}`}>{factura.estado || "Emitida"}</span></td>
+                </tr>)}
+                {!facturasVisibles.length && <tr><td colSpan={6} className="facturacion-lista-vacia">{cargando ? "Cargando facturas..." : facturas.length ? "No se encontraron facturas con los filtros aplicados." : "No hay facturas generadas."}</td></tr>}
               </tbody>
-
             </table>
-
           </div>
-
-        </section>
+          <div className="facturacion-paginacion">
+            <span aria-live="polite">{facturasFiltradas.length ? `${(paginaActual - 1) * porPagina + 1}–${Math.min(paginaActual * porPagina, facturasFiltradas.length)} de ${facturasFiltradas.length}` : "0 facturas"}</span>
+            <label>Registros <select value={porPagina} onChange={e => cambiarFiltro(setPorPagina, Number(e.target.value))}>{[10,20,50].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+            <button type="button" className="facturacion-consulta-btn" disabled={paginaActual <= 1} onClick={() => { setPagina(paginaActual - 1); cerrarFactura(); }}>Anterior</button>
+            <span>Página {paginaActual} de {totalPaginas}</span>
+            <button type="button" className="facturacion-consulta-btn" disabled={paginaActual >= totalPaginas} onClick={() => { setPagina(paginaActual + 1); cerrarFactura(); }}>Siguiente</button>
+          </div>
+        </section>}
 
       </main>
 

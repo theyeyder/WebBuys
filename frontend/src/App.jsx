@@ -178,93 +178,93 @@ function AppContent() {
                 <Configuracion />
               </ConPermiso>
             }
-          />
+          >
+            <Route
+              path="usuarios"
+              element={
+                <ConPermiso modulo="usuarios">
+                  <Usuarios />
+                </ConPermiso>
+              }
+            />
 
-          <Route
-            path="/configuracion/usuarios"
-            element={
-              <ConPermiso modulo="usuarios">
-                <Usuarios />
-              </ConPermiso>
-            }
-          />
+            {/* Enlaces antiguos: el reporte ahora pertenece a Informes. */}
+            <Route
+              path="usuarios/reporte"
+              element={
+                <ConPermiso modulo="configuracion">
+                  {usuario?.rol === "Administrador" ? (
+                    <Navigate to="/configuracion/informes?tipo=usuarios" replace />
+                  ) : (
+                    <Navigate to="/sin-acceso" replace />
+                  )}
+                </ConPermiso>
+              }
+            />
 
-          {/* Enlaces antiguos: el reporte ahora pertenece a Informes. */}
-          <Route
-            path="/configuracion/usuarios/reporte"
-            element={
-              <ConPermiso modulo="configuracion">
-                {usuario?.rol === "Administrador" ? (
-                  <Navigate to="/configuracion/informes?tipo=usuarios" replace />
-                ) : (
-                  <Navigate to="/sin-acceso" replace />
-                )}
-              </ConPermiso>
-            }
-          />
+            <Route
+              path="empresa"
+              element={
+                <ConPermiso modulo="empresa">
+                  <Empresa />
+                </ConPermiso>
+              }
+            />
 
-          <Route
-            path="/configuracion/empresa"
-            element={
-              <ConPermiso modulo="empresa">
-                <Empresa />
-              </ConPermiso>
-            }
-          />
+            <Route
+              path="rutas"
+              element={
+                <ConPermiso modulo="rutas">
+                  <Rutas />
+                </ConPermiso>
+              }
+            />
 
-          <Route
-            path="/configuracion/rutas"
-            element={
-              <ConPermiso modulo="rutas">
-                <Rutas />
-              </ConPermiso>
-            }
-          />
+            <Route
+              path="zonas-despacho"
+              element={
+                <ConPermiso modulo="zonas_despacho">
+                  <ZonasDespacho />
+                </ConPermiso>
+              }
+            />
 
-          <Route
-            path="/configuracion/zonas-despacho"
-            element={
-              <ConPermiso modulo="zonas_despacho">
-                <ZonasDespacho />
-              </ConPermiso>
-            }
-          />
+            <Route
+              path="numeracion"
+              element={
+                <ConPermiso modulo="numeracion">
+                  <Numeracion />
+                </ConPermiso>
+              }
+            />
 
-          <Route
-            path="/configuracion/numeracion"
-            element={
-              <ConPermiso modulo="numeracion">
-                <Numeracion />
-              </ConPermiso>
-            }
-          />
+            <Route
+              path="auditoria"
+              element={
+                <ConPermiso modulo="auditoria">
+                  <Auditoria />
+                </ConPermiso>
+              }
+            />
 
-          <Route
-            path="/configuracion/auditoria"
-            element={
-              <ConPermiso modulo="auditoria">
-                <Auditoria />
-              </ConPermiso>
-            }
-          />
+            <Route
+              path="preferencias"
+              element={
+                <ConPermiso modulo="preferencias">
+                  <Preferencias />
+                </ConPermiso>
+              }
+            />
 
-          <Route
-            path="/configuracion/preferencias"
-            element={
-              <ConPermiso modulo="preferencias">
-                <Preferencias />
-              </ConPermiso>
-            }
-          />
-
-          <Route
-            path="/configuracion/informes"
-            element={
-              <ConPermiso modulo="configuracion">
-                <Informes />
-              </ConPermiso>
-            }
-          />
+            <Route
+              path="informes"
+              element={
+                <ConPermiso modulo="configuracion">
+                  <Informes />
+                </ConPermiso>
+              }
+            />
+          </Route>
 
           <Route
             path="/sin-acceso"

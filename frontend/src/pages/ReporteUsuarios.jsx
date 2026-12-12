@@ -186,11 +186,13 @@ const ReporteUsuarios = forwardRef(function ReporteUsuarios({ autoCargar = true,
 
   // La barra principal de Informes usa las mismas acciones para todos los tipos.
   // El PDF de este reporte se obtiene mediante la impresión nativa del navegador.
-  function prepararPDF() {
+  async function prepararPDF() {
     if (!datos) {
       setError("Genera primero la vista previa para imprimir este reporte.");
       return;
     }
+    const logo = contenedorRef.current?.querySelector(".rpu-print-logo");
+    if (logo?.decode) await logo.decode().catch(() => {});
     const estiloImpresion = document.createElement("style");
     estiloImpresion.textContent = "@page { margin: 10mm; }";
     document.head.appendChild(estiloImpresion);
@@ -213,11 +215,18 @@ const ReporteUsuarios = forwardRef(function ReporteUsuarios({ autoCargar = true,
       return;
     }
     const titulo = `WebBuys · Reporte de ${TEXTO_SECCION[seccion]}`;
+    const cabecera = contenedorRef.current?.querySelector(".rpu-print-header")?.outerHTML || "";
     const html = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${titulo}</title><style>
-  *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#19362e;padding:28px;margin:0}
-  h1{font-size:22px;margin:0 0 8px}p{color:#536b62;margin:0 0 24px;font-size:13px}
+  *{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#19362e;padding:14px;margin:0}
+  .rpu-print-header{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:2px solid #177366;padding:4px 0 6px;margin:0 0 8px}
+  .rpu-print-brand{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+  .rpu-print-logo{width:72px;height:44px;object-fit:contain;flex-shrink:0}
+  .rpu-print-brand strong{display:block;font-size:14px;overflow-wrap:anywhere}
+  .rpu-print-header h1{font-size:15px;color:#0f766e;margin:0;text-align:right}
+  .rpu-print-header p{color:#536b62;margin:2px 0 0;font-size:10px}
+  .rpu-print-document{flex:1;text-align:right;min-width:0}
   .rpu-table{width:100%;border-collapse:collapse;font-size:12px}
   .rpu-table th{background:#e9f4ee;color:#285447;text-align:left;padding:10px 8px;border:1px solid #d5e4dc}
   .rpu-table td{padding:9px 8px;border:1px solid #e2eae6;vertical-align:top}
@@ -226,8 +235,7 @@ const ReporteUsuarios = forwardRef(function ReporteUsuarios({ autoCargar = true,
   .rpu-status.active{color:#0d7b4d}.rpu-status.inactive{color:#a15a31}
   @media print{@page{margin:10mm}body{padding:0}tr{break-inside:avoid}}
 </style></head><body>
-<h1>${titulo}</h1>
-<p>Información actual · Generado: ${fechaColombia(datos.generadoEn)} · Sección: ${TEXTO_SECCION[seccion]}</p>
+${cabecera}
 ${tabla.outerHTML}
 </body></html>`;
     const ventana = window.open("", "_blank");
@@ -256,8 +264,17 @@ ${tabla.outerHTML}
     <div className={`rpu-page rpu-page--integrado ${autoCargar ? "" : "rpu-page--generador"}`}>
       <div className="rpu-container" ref={contenedorRef}>
         <div className="rpu-print-header">
-          <h1>WebBuys · {TEXTO_SECCION[seccion]}</h1>
-          <p>Generado: {fechaColombia(datos?.generadoEn)} · {seccion === "permisos" ? `Permisos por ${origenPermisos}` : "Reporte administrativo"}</p>
+          <div className="rpu-print-brand">
+            {datos?.empresa?.logoDataUrl && <img className="rpu-print-logo" src={datos.empresa.logoDataUrl} alt="Logo de la empresa" />}
+            <div>
+              <strong>{datos?.empresa?.nombreComercial || datos?.empresa?.razonSocial || "WebBuys"}</strong>
+              <p>{[datos?.empresa?.nit ? `NIT ${datos.empresa.nit}` : "", datos?.empresa?.ciudad].filter(Boolean).join(" · ")}</p>
+            </div>
+          </div>
+          <div className="rpu-print-document">
+            <h1>Reporte de {TEXTO_SECCION[seccion]}</h1>
+            <p>Generado: {fechaColombia(datos?.generadoEn)} · {seccion === "permisos" ? `Permisos por ${origenPermisos}` : "Reporte administrativo"}</p>
+          </div>
         </div>
 
         {autoCargar && <div className="rpu-intro rpu-no-print">

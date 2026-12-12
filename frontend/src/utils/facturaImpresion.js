@@ -1,3 +1,6 @@
+import api from "../services/api.js";
+import estilosFactura from "../styles/factura-print.css?inline";
+
 /* =========================================
    IMPRESIÓN DE FACTURA
 ========================================= */
@@ -49,7 +52,20 @@ function escaparHTML(valor) {
    IMPRIMIR FACTURA
 ========================================= */
 
-export function imprimirFactura(
+async function obtenerLogoEmpresa() {
+  const { data } = await api.get("/facturas/logo-empresa");
+  const logo = data?.logo;
+  if (logo == null || logo === "") return "";
+
+  // La configuración guarda una ruta local de uploads, no una URL externa.
+  if (typeof logo !== "string" || !/^\/uploads\/[a-zA-Z0-9_.-]+\.(png|jpe?g|webp)$/i.test(logo)) {
+    throw new Error("Ruta del logo no válida.");
+  }
+  const base = new URL(api.defaults.baseURL || "/api", window.location.href);
+  return new URL(logo, base.origin).href;
+}
+
+export async function imprimirFactura(
   factura,
   ventanaExistente = null
 ) {
@@ -71,6 +87,23 @@ export function imprimirFactura(
     return;
   }
 
+
+  // Abrir la ventana antes de consultar la API evita el bloqueo de pop-ups.
+  if (ventanaImpresion.closed) return;
+  ventanaImpresion.document.title = "Preparando factura";
+  if (ventanaImpresion.document.body) {
+    ventanaImpresion.document.body.textContent = "Preparando factura…";
+  }
+
+  let logoEmpresa = "";
+  try {
+    logoEmpresa = await obtenerLogoEmpresa();
+  } catch (error) {
+    console.warn("No se pudo consultar el logo de la empresa:", error);
+    if (ventanaImpresion.closed) return;
+    alert("No se pudo consultar el logo de la empresa. La factura se imprimirá sin logo.");
+  }
+  if (ventanaImpresion.closed) return;
 
   const clienteNombre =
     factura.clienteNombre ||
@@ -231,10 +264,7 @@ export function imprimirFactura(
           )}
         </title>
 
-        <link
-          rel="stylesheet"
-          href="/src/styles/factura-print.css"
-        >
+        <style>${estilosFactura}</style>
 
       </head>
 
@@ -248,16 +278,17 @@ export function imprimirFactura(
 
           <header class="factura-header">
 
-            <div>
-
-              <h1>
-                FACTURA
-              </h1>
-
-              <p>
-                Lácteos del Tolima
-              </p>
-
+            <div class="factura-identidad">
+              <div>
+                <h1>FACTURA</h1>
+                <p>Lácteos del Tolima</p>
+              </div>
+              ${logoEmpresa ? `
+                <img class="factura-logo-empresa"
+                  src="${escaparHTML(logoEmpresa)}"
+                  alt="Logo de la empresa"
+                  onerror="this.remove(); window.logoFacturaNoDisponible = true;">
+              ` : ""}
             </div>
 
 
@@ -572,6 +603,9 @@ export function imprimirFactura(
             "load",
             function () {
 
+              if (window.logoFacturaNoDisponible) {
+                window.alert("No se pudo cargar la imagen del logo. La factura se imprimirá sin logo.");
+              }
               setTimeout(
                 function () {
                   window.print();

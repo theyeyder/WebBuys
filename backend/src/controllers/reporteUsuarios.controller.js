@@ -1,3 +1,5 @@
+import { obtenerEmpresaInforme } from "../services/informes/informeDatos.service.js";
+import { agregarCabeceraExcel } from "../services/informes/informeCabeceraExcel.service.js";
 import ExcelJS from "exceljs";
 import { prisma } from "../config/postgresql.js";
 import {
@@ -138,7 +140,8 @@ function filtrarDatos(datos, query) {
 
 export async function obtenerReporteUsuarios(_req, res) {
   try {
-    return res.json(await consultarDatos());
+    const [datos, empresa] = await Promise.all([consultarDatos(), obtenerEmpresaInforme()]);
+    return res.json({ ...datos, empresa });
   } catch (error) {
     console.error("Error en reporte de usuarios:", error);
     return res.status(500).json({ mensaje: "No fue posible generar el reporte de usuarios." });
@@ -155,15 +158,20 @@ function formatoFecha(fecha) {
   }).format(valor);
 }
 
-function estiloHoja(hoja, encabezados, filas) {
+function estiloHoja(wb, hoja, empresa, encabezados, filas) {
+  agregarCabeceraExcel(wb, hoja, empresa, `Reporte de ${hoja.name.toLowerCase()}`, encabezados.length);
+  hoja.mergeCells(`A3:${hoja.getColumn(encabezados.length).letter}3`);
+  hoja.getCell("A3").value = `Generado: ${formatoFecha(new Date())}`;
+  hoja.getCell("A3").font = { size: 10, color: { argb: "FF667085" } };
+  hoja.getRow(3).height = 15;
   hoja.addRow(encabezados);
-  hoja.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
-  hoja.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF116B62" } };
-  hoja.getRow(1).alignment = { vertical: "middle", wrapText: true };
-  hoja.getRow(1).height = 30;
+  hoja.getRow(4).font = { bold: true, color: { argb: "FFFFFFFF" } };
+  hoja.getRow(4).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF116B62" } };
+  hoja.getRow(4).alignment = { vertical: "middle", wrapText: true };
+  hoja.getRow(4).height = 24;
   for (const fila of filas) hoja.addRow(fila);
-  hoja.views = [{ state: "frozen", ySplit: 1 }];
-  hoja.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: encabezados.length } };
+  hoja.views = [{ state: "frozen", ySplit: 4 }];
+  hoja.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: encabezados.length } };
   hoja.columns.forEach((columna, indice) => {
     const largo = Math.max(encabezados[indice].length,
       ...filas.slice(0, 300).map((fila) => String(fila[indice] ?? "").length));
@@ -195,14 +203,14 @@ function matrizPermisos(items, modulos, acciones, origen) {
 
 export async function exportarReporteUsuariosExcel(req, res) {
   try {
-    const datos = await consultarDatos();
+    const [datos, empresa] = await Promise.all([consultarDatos(), obtenerEmpresaInforme()]);
     const filtrados = filtrarDatos(datos, req.query);
     const wb = new ExcelJS.Workbook();
     wb.creator = "WebBuys V13";
     wb.created = new Date();
 
     const hojaUsuarios = wb.addWorksheet("Usuarios");
-    estiloHoja(hojaUsuarios,
+    estiloHoja(wb, hojaUsuarios, empresa,
       ["Código", "Nombre completo", "Usuario", "Rol", "Estado", "Perfiles", "Último ingreso"],
       filtrados.usuarios.map((u) => [
         u.codigo, u.nombre, u.usuario, u.rol, u.estado,
@@ -211,7 +219,7 @@ export async function exportarReporteUsuariosExcel(req, res) {
       ]));
 
     const hojaPerfiles = wb.addWorksheet("Perfiles");
-    estiloHoja(hojaPerfiles,
+    estiloHoja(wb, hojaPerfiles, empresa,
       ["Código", "Perfil", "Descripción", "Estado", "Tipo", "Usuarios asignados"],
       filtrados.perfiles.map((p) => [
         p.codigo, p.nombre, p.descripcion, p.estado,
@@ -223,11 +231,11 @@ export async function exportarReporteUsuariosExcel(req, res) {
       ...datos.acciones.map((a) => NOMBRES_ACCIONES[a] || a), "Excepciones individuales",
     ];
     const hojaPermisosUsuarios = wb.addWorksheet("Permisos usuarios");
-    estiloHoja(hojaPermisosUsuarios, encabezadosPermisos,
+    estiloHoja(wb, hojaPermisosUsuarios, empresa, encabezadosPermisos,
       matrizPermisos(filtrados.usuariosPermisos, datos.modulos, datos.acciones, "usuario"));
 
     const hojaPermisosPerfiles = wb.addWorksheet("Permisos perfiles");
-    estiloHoja(hojaPermisosPerfiles, encabezadosPermisos,
+    estiloHoja(wb, hojaPermisosPerfiles, empresa, encabezadosPermisos,
       matrizPermisos(filtrados.perfilesPermisos, datos.modulos, datos.acciones, "perfil"));
 
     const nombre = `WebBuys_Reporte_Usuarios_Perfiles_Permisos_${new Date().toISOString().slice(0, 10)}.xlsx`;

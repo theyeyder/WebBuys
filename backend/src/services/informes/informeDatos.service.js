@@ -1,3 +1,4 @@
+import { cargarLogoInforme } from "./informeLogo.service.js";
 import {
   prisma,
 } from "../../config/postgresql.js";
@@ -198,6 +199,7 @@ export async function obtenerEmpresaInforme() {
   return {
     nombreComercial:
       empresa?.nombreComercial ||
+      empresa?.razonSocial ||
       "WEBBUYS",
 
     razonSocial:
@@ -228,6 +230,7 @@ export async function obtenerEmpresaInforme() {
     logo:
       empresa?.logo ||
       "",
+    ...(await cargarLogoInforme(empresa?.logo)),
   };
 }
 
