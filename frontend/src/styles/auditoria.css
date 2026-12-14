@@ -1151,3 +1151,17 @@ button.current-week-end:hover {
     display: none;
   }
 }
+
+
+/* WebBuys V13 - adaptacion responsive (solo pantalla). */
+@media screen and (max-width: 1100px) {
+.auditoria-filters,
+.auditoria-detail-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); }
+.auditoria-filters > *,
+.auditoria-detail-grid > * { min-width: 0; max-width: 100%; }
+}
+@media screen and (max-width: 600px) {
+.auditoria-detail-grid { grid-template-columns: minmax(0, 1fr); }
+.auditoria-detail-grid > * { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
+}
+

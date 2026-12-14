@@ -3992,169 +3992,171 @@ export default function Caja() {
 
               </div>
 
-            <section className="caja-denominaciones">
+              <div className="caja-cierre-desplazable">
+                <section className="caja-denominaciones">
 
-              <div className="caja-denominaciones-header">
+                  <div className="caja-denominaciones-header">
 
-                <div>
+                    <div>
 
-                  <span>
-                    Conteo por denominación
-                  </span>
+                      <span>
+                        Conteo por denominación
+                      </span>
 
-                  <strong>
-                    Billetes y monedas
-                  </strong>
+                      <strong>
+                        Billetes y monedas
+                      </strong>
 
-                </div>
+                    </div>
 
-                <small>
-                  Digite la cantidad de billetes y monedas de cada denominación.
-                </small>
+                    <small>
+                      Digite la cantidad de billetes y monedas de cada denominación.
+                    </small>
 
-              </div>
-
-
-              <div className="caja-denominaciones-list">
-
-                {DENOMINACIONES_BILLETES.map(
-                  (
-                    denominacion
-                  ) => {
-
-                    const cantidad =
-                      Number(
-                        conteoBilletes[
-                          denominacion.key
-                        ] ||
-                        0
-                      );
+                  </div>
 
 
-                    const subtotal =
-                      cantidad *
-                      denominacion.valor;
+                  <div className="caja-denominaciones-list">
+
+                    {DENOMINACIONES_BILLETES.map(
+                      (
+                        denominacion
+                      ) => {
+
+                        const cantidad =
+                          Number(
+                            conteoBilletes[
+                              denominacion.key
+                            ] ||
+                            0
+                          );
 
 
-                    return (
+                        const subtotal =
+                          cantidad *
+                          denominacion.valor;
 
-                      <div
-                        key={
-                          denominacion.key
-                        }
-                        className="caja-denominacion-row"
-                      >
 
-                        <div className="caja-denominacion-valor">
+                        return (
 
-                          <span>
-                            {denominacion.esMoneda ? "Moneda" : "Billete"}
-                          </span>
+                          <div
+                            key={
+                              denominacion.key
+                            }
+                            className="caja-denominacion-row"
+                          >
 
-                          <div className="caja-denominacion-valor-line">
+                            <div className="caja-denominacion-valor">
 
-                            <img
-                              className="caja-denominacion-icon"
-                              src={
-                                denominacion.esMoneda ? monedaDenominacionIcon : billeteDenominacionIcon
-                              }
-                              alt=""
-                              aria-hidden="true"
-                            />
+                              <span>
+                                {denominacion.esMoneda ? "Moneda" : "Billete"}
+                              </span>
 
-                            <strong>
-                              {
-                                denominacion.etiqueta
-                              }
-                            </strong>
+                              <div className="caja-denominacion-valor-line">
+
+                                <img
+                                  className="caja-denominacion-icon"
+                                  src={
+                                    denominacion.esMoneda ? monedaDenominacionIcon : billeteDenominacionIcon
+                                  }
+                                  alt=""
+                                  aria-hidden="true"
+                                />
+
+                                <strong>
+                                  {
+                                    denominacion.etiqueta
+                                  }
+                                </strong>
+
+                              </div>
+
+                            </div>
+
+
+                            <label className="caja-denominacion-cantidad">
+
+                              <span>
+                                Cantidad
+                              </span>
+
+                              <input
+                                type="number"
+                                min="0"
+                                step="1"
+                                inputMode="numeric"
+                                placeholder="0"
+                                value={
+                                  conteoBilletes[
+                                    denominacion.key
+                                  ]
+                                }
+                                onChange={
+                                  (
+                                    event
+                                  ) =>
+                                    cambiarCantidadBilletes(
+                                      denominacion.key,
+                                      event.target.value
+                                    )
+                                }
+                              />
+
+                            </label>
+
+
+                            <div className="caja-denominacion-subtotal">
+
+                              <span>
+                                Total
+                              </span>
+
+                              <strong>
+                                {
+                                  moneda(
+                                    subtotal
+                                  )
+                                }
+                              </strong>
+
+                            </div>
 
                           </div>
 
-                        </div>
+                        );
+
+                      }
+                    )}
+
+                  </div>
 
 
-                        <label className="caja-denominacion-cantidad">
-
-                          <span>
-                            Cantidad
-                          </span>
-
-                          <input
-                            type="number"
-                            min="0"
-                            step="1"
-                            inputMode="numeric"
-                            placeholder="0"
-                            value={
-                              conteoBilletes[
-                                denominacion.key
-                              ]
-                            }
-                            onChange={
-                              (
-                                event
-                              ) =>
-                                cambiarCantidadBilletes(
-                                  denominacion.key,
-                                  event.target.value
-                                )
-                            }
-                          />
-
-                        </label>
+                </section>
 
 
-                        <div className="caja-denominacion-subtotal">
+                <label className="caja-cierre-observaciones">
 
-                          <span>
-                            Total
-                          </span>
+                  <span>
+                    Observaciones
+                  </span>
 
-                          <strong>
-                            {
-                              moneda(
-                                subtotal
-                              )
-                            }
-                          </strong>
+                  <textarea
+                    rows="3"
+                    value={
+                      observacionCierre
+                    }
+                    onChange={
+                      (event) =>
+                        setObservacionCierre(
+                          event.target.value
+                        )
+                    }
+                    placeholder="Opcional"
+                  />
 
-                        </div>
-
-                      </div>
-
-                    );
-
-                  }
-                )}
+                </label>
 
               </div>
-
-
-            </section>
-
-
-            <label className="caja-cierre-observaciones">
-
-              <span>
-                Observaciones
-              </span>
-
-              <textarea
-                rows="3"
-                value={
-                  observacionCierre
-                }
-                onChange={
-                  (event) =>
-                    setObservacionCierre(
-                      event.target.value
-                    )
-                }
-                placeholder="Opcional"
-              />
-
-            </label>
-
 
             </div>
 

@@ -795,6 +795,9 @@ export default function Facturacion() {
               entrega.zonaDespachoNombre,
 
               entrega.total,
+              entrega.carteraCodigo,
+              entrega.facturaCorreccionCodigo,
+              entrega.creditoPagado ? "Crédito pagado" : entrega.metodoPago,
 
             ];
 
@@ -902,6 +905,7 @@ export default function Facturacion() {
   function cambiarVista(nuevaVista) {
     setVista(nuevaVista);
     cerrarFactura();
+    if (nuevaVista === "entregas") cargarDatos();
   }
 
   function mostrarFacturasCreadas(creadas) {
@@ -1071,7 +1075,9 @@ export default function Facturacion() {
 
     const confirmar =
       window.confirm(
-        `¿Deseas generar la factura de la entrega del pedido ${entregaSeleccionada.pedidoCodigo}?`
+        entregaSeleccionada.facturaCorreccionCodigo
+          ? `¿Deseas corregir la factura ${entregaSeleccionada.facturaCorreccionCodigo} con los datos definitivos de la entrega? Se conservará el consecutivo.`
+          : `¿Deseas generar la factura de la entrega del pedido ${entregaSeleccionada.pedidoCodigo}?`
       );
 
 
@@ -1095,7 +1101,7 @@ export default function Facturacion() {
 
 
       setMensaje(
-        "Factura generada correctamente."
+        resultado?.mensaje || "Factura generada correctamente."
       );
 
 
@@ -1177,7 +1183,7 @@ export default function Facturacion() {
 
     const confirmar =
       window.confirm(
-        `¿Deseas generar ${seleccionadas.length} factura(s)?\n\nCada entrega recibirá su propio consecutivo FAC.`
+        `¿Deseas procesar ${seleccionadas.length} factura(s)?\n\nLas facturas revertidas conservarán su consecutivo. Solo las entregas sin factura recibirán uno nuevo.`
       );
 
 
@@ -1239,7 +1245,7 @@ export default function Facturacion() {
       ) {
 
         setMensaje(
-          `${creadas} factura(s) generada(s) correctamente.`
+          `${creadas} factura(s) generada(s) o corregida(s) correctamente.`
         );
 
         setTipoMensaje(
@@ -1253,7 +1259,7 @@ export default function Facturacion() {
       ) {
 
         setMensaje(
-          `${creadas} factura(s) generada(s). ${errores.length} no pudieron generarse.`
+          `${creadas} factura(s) procesada(s). ${errores.length} no pudieron procesarse.`
         );
 
         setTipoMensaje(
@@ -1405,7 +1411,7 @@ export default function Facturacion() {
 
     const confirmar =
       window.confirm(
-        `¿Deseas habilitar nuevamente la entrega del pedido ${pedidoCodigo} para generar una nueva factura?\n\nLa factura ${factura.codigo} continuará anulada.`
+        `¿Deseas habilitar la corrección del pedido ${pedidoCodigo}?\n\nLa factura ${factura.codigo} continuará anulada hasta volver a facturar la entrega finalizada. Se conservará el consecutivo de la última factura del pedido.`
       );
 
 
@@ -1426,7 +1432,7 @@ export default function Facturacion() {
 
 
       setMensaje(
-        `La entrega del pedido ${pedidoCodigo} quedó habilitada para generar una nueva factura.`
+        resultado?.mensaje || `La entrega del pedido ${pedidoCodigo} quedó habilitada para corregir su factura.`
       );
 
       setTipoMensaje(
@@ -1517,7 +1523,7 @@ export default function Facturacion() {
             </h2>
 
             <p>
-              La factura es opcional. Solo aparecen entregas finalizadas.
+              La factura es opcional. Aparecen entregas finalizadas de contado y créditos pagados completamente.
             </p>
 
           </div>
@@ -1570,7 +1576,9 @@ export default function Facturacion() {
 
               {generando
                 ? "Generando..."
-                : "Generar factura"}
+                : entregaSeleccionada?.facturaCorreccionCodigo
+                  ? `Corregir ${entregaSeleccionada.facturaCorreccionCodigo}`
+                  : "Generar factura"}
 
             </button>
 
@@ -1779,7 +1787,7 @@ export default function Facturacion() {
                           </strong>
 
                           <span>
-                            Sin factura
+                            {entrega.facturaCorreccionCodigo ? `Corregir ${entrega.facturaCorreccionCodigo}` : "Sin factura"}
                           </span>
 
                         </div>
@@ -1801,6 +1809,7 @@ export default function Facturacion() {
                             ?.documento ||
                             entrega.clienteCodigo ||
                             "Sin documento"}
+                          {entrega.creditoPagado && ` · Crédito pagado${entrega.carteraCodigo ? ` (${entrega.carteraCodigo})` : ""}`}
 
                         </small>
 
@@ -2296,7 +2305,7 @@ export default function Facturacion() {
             <div className="facturacion-ficha-acciones">
               <button type="button" className="facturacion-consulta-btn" aria-expanded={mostrarDetalle} onClick={() => setMostrarDetalle(v => !v)}>{mostrarDetalle ? "Ocultar detalle" : "Ver factura"}</button>
               <button type="button" className="facturacion-consulta-btn" onClick={() => imprimirFactura(facturaSeleccionada)}>🖨️ Imprimir / guardar PDF</button>
-              {facturaSeleccionada.estado !== "Anulada" ? <button type="button" className="facturacion-consulta-btn facturacion-consulta-peligro" disabled={procesandoFactura !== null} onClick={() => manejarAnularFactura(facturaSeleccionada)}>🚫 Anular factura</button> : !facturaSeleccionada.fechaReversion ? <button type="button" className="facturacion-consulta-btn" disabled={procesandoFactura !== null} onClick={() => manejarRevertirFactura(facturaSeleccionada)}>↩️ Revertir anulación</button> : <span className="facturacion-revertida">✔️ Entrega habilitada para volver a facturar</span>}
+              {facturaSeleccionada.estado !== "Anulada" ? <button type="button" className="facturacion-consulta-btn facturacion-consulta-peligro" disabled={procesandoFactura !== null} onClick={() => manejarAnularFactura(facturaSeleccionada)}>🚫 Anular factura</button> : !facturaSeleccionada.fechaReversion ? <button type="button" className="facturacion-consulta-btn" disabled={procesandoFactura !== null} onClick={() => manejarRevertirFactura(facturaSeleccionada)}>↩️ Revertir anulación</button> : <span className="facturacion-revertida">✔️ Anulación revertida · la última factura se puede corregir</span>}
             </div>
             {facturaSeleccionada.estado === "Anulada" && <div className="facturacion-motivo"><strong>Motivo de anulación:</strong> {facturaSeleccionada.motivoAnulacion || "No registrado"}{facturaSeleccionada.fechaAnulacion && <span> · {fechaColombia(facturaSeleccionada.fechaAnulacion)}</span>}{facturaSeleccionada.fechaReversion && <span> · Revertida: {fechaColombia(facturaSeleccionada.fechaReversion)}</span>}</div>}
             {mostrarDetalle && <div className="facturacion-ficha-detalle">

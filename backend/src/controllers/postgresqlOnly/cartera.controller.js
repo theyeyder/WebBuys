@@ -160,6 +160,12 @@ async function revertirPago(req,res){
       const p=await tx.pagoCartera.findUnique({where:{id:ref.id},include:{movimientoCaja:true,caja:true}});
       if(!c||c.estado==="Revertida"||!p||p.estado!=="Activo"||p.carteraId!==c.id)fallo(409,"La cuenta o el abono cambió. Actualice la información.");
       if(c.entrega && c.entrega.estado!=="Entregado")fallo(409,"La entrega ya no está finalizada. Requiere revisión contable.");
+      // Una factura interna emitida por crédito presupone el recaudo completo.
+      const referenciasFactura = [c.pedidoId && { pedidoId: c.pedidoId }, c.entregaId && { entregaId: c.entregaId }].filter(Boolean);
+      if (referenciasFactura.length) {
+        const factura = await tx.factura.findFirst({ where: { OR: referenciasFactura, estado: { not: "Anulada" } }, select: { codigo: true } });
+        if (factura) fallo(409, `La cuenta tiene la factura vigente ${factura.codigo}. Anúlela antes de revertir un abono; revierta la factura si desea corregirla después.`);
+      }
       const m=p.movimientoCaja;
       if(!m||m.estado!=="Activo"||m.tipo!=="Ingreso"||m.origen!=="Cartera"||m.carteraId!==c.id||m.cajaId!==p.cajaId||m.metodoPago!==p.metodoPago||centavos(m.valor)!==centavos(p.valor)||!['Efectivo','Transferencia'].includes(p.metodoPago)||m.afectaEfectivo!==(p.metodoPago==="Efectivo"))fallo(409,"El movimiento original no coincide con el abono. Requiere revisión contable.");
       const suma=await tx.pagoCartera.aggregate({where:{carteraId:c.id,estado:"Activo"},_sum:{valor:true}});

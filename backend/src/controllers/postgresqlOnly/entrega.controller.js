@@ -660,6 +660,12 @@ export const cambiarEstadoEntrega = async (req, res) => {
             },
           });
         } else if (e.metodoPago === "Crédito") {
+          // Coordinar la entrega con el cierre de la caja abierta, si existe.
+          // Crédito sigue permitido sin caja y no genera movimiento de dinero.
+          const cajaCredito = await tx.caja.findFirst({ where: { estado: "Abierta" }, orderBy: { fechaApertura: "desc" } });
+          if (cajaCredito) {
+            await tx.$queryRaw`SELECT id FROM cajas WHERE id = ${cajaCredito.id}::uuid FOR UPDATE`;
+          }
           const codigo = codigoCartera(e.pedidoCodigo);
           await tx.cartera.upsert({
             where: { entregaId: e.id },
@@ -765,6 +771,13 @@ export const revertirEntregaFinalizada = async (req, res) => {
     if(movCaja){
       await tx.$queryRaw`SELECT id FROM cajas WHERE id = ${movCaja.cajaId}::uuid FOR UPDATE`;
       if(movCaja.caja?.estado!=="Abierta")fallo(409,`La venta pertenece a la caja cerrada ${movCaja.caja?.codigo}. Debe revertir el cierre de esa caja primero.`);
+    } else if (e.metodoPago === "Crédito") {
+      // Una reversión de crédito también cambia el resumen de ventas abierto.
+      // No se altera la regla existente de reversión de cuentas a crédito.
+      const cajaCredito = await tx.caja.findFirst({ where: { estado: "Abierta" }, orderBy: { fechaApertura: "desc" } });
+      if (cajaCredito) {
+        await tx.$queryRaw`SELECT id FROM cajas WHERE id = ${cajaCredito.id}::uuid FOR UPDATE`;
+      }
     }
       await devolverInventarioEntregadoTx(tx, e, uid);
 

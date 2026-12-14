@@ -227,3 +227,65 @@
   .caja-modal-cierre > .caja-modal-actions { padding: 9px 10px; }
   .caja-modal-cierre > .caja-modal-actions > .caja-btn { flex: 1 1 auto; padding: 0 10px; }
 }
+
+/* V13 - Cierre de caja: cabecera, resumen y acciones fuera del scroll. */
+.caja-modal-cierre .caja-cierre-desplazable { display: contents; }
+@media screen {
+  #root .caja-modal.caja-modal-cierre {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
+    overflow: hidden;
+  }
+  #root .caja-modal-cierre > .caja-modal-header,
+  #root .caja-modal-cierre > .caja-modal-actions {
+    flex: 0 0 auto;
+  }
+  #root .caja-modal-cierre > .caja-cierre-cuerpo {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #root .caja-modal-cierre .caja-conteo-resumen { flex: 0 0 auto; }
+  #root .caja-modal-cierre .caja-cierre-desplazable {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    gap: 12px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #a8c3b8 transparent;
+    scroll-padding-block: 8px;
+  }
+  #root .caja-modal-cierre .caja-cierre-desplazable > * { flex: 0 0 auto; min-width: 0; }
+}
+@media screen and (max-width: 650px) {
+  #root .caja-modal.caja-modal-cierre {
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+  }
+}
+@media screen and (max-height: 420px) {
+  /* Con teclado o pantalla baja, el resumen vuelve al cuerpo desplazable.
+     La cabecera y las acciones permanecen siempre fuera del scroll. */
+  #root .caja-modal.caja-modal-cierre {
+    max-height: calc(100vh - 40px);
+    max-height: calc(100dvh - 40px);
+  }
+  #root .caja-modal-cierre > .caja-cierre-cuerpo {
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-block: 8px;
+    scroll-padding-block: 8px;
+  }
+  #root .caja-modal-cierre .caja-cierre-desplazable { display: contents; }
+  #root .caja-modal-cierre > .caja-modal-actions { padding-block: 6px; }
+}

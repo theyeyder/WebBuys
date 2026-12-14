@@ -69,7 +69,12 @@ export default function ModulosMenu() {
         type="button"
         className="modulos-menu-trigger"
         onClick={() => setAbierto((actual) => !actual)}
-        onMouseEnter={() => setAbierto(true)}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse" && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+            setAbierto(true);
+          }
+        }}
+        aria-expanded={abierto}
         aria-label="Abrir módulos"
         data-tooltip="Módulos"
       >
@@ -87,7 +92,11 @@ export default function ModulosMenu() {
         >
           <div
             className="modulos-menu-modal"
-            onMouseLeave={() => setAbierto(false)}
+            onPointerLeave={(event) => {
+              if (event.pointerType === "mouse" && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+                setAbierto(false);
+              }
+            }}
           >
             <div className="modulos-menu-header">
               <h3>Módulos</h3>

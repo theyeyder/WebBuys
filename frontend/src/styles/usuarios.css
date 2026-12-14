@@ -2065,3 +2065,24 @@
   white-space: nowrap;
 }
 .usuarios-reporte-btn:hover { background: #07564f; }
+
+
+/* WebBuys V13 - adaptacion responsive (solo pantalla). */
+@media screen and (max-width: 1100px) {
+.usuarios-perfiles-grid,
+.usuarios-access-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.usuarios-perfiles-grid > *,
+.usuarios-access-grid > * { min-width: 0; max-width: 100%; }
+.usuarios-work-actions {flex-wrap:wrap;}
+}
+@media screen and (max-width: 600px) {
+.usuarios-form-grid,
+.usuarios-perfiles-grid,
+.usuarios-access-grid,
+.usuarios-search-modal-filters { grid-template-columns: minmax(0, 1fr); }
+.usuarios-form-grid > *,
+.usuarios-perfiles-grid > *,
+.usuarios-access-grid > *,
+.usuarios-search-modal-filters > * { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
+}
+

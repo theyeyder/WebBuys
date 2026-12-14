@@ -17,7 +17,7 @@ import "../styles/notificaciones.css";
 const STORAGE_POSICION = "webbuys:notificaciones:posicion";
 const ANCHO_BOTON = 40;
 const ALTO_BOTON = 30;
-const MARGEN = 10;
+const MARGEN = 12;
 
 const TABS = [
   { id: "todos", nombre: "Todas" },
@@ -52,11 +52,18 @@ function fechaCorta(valor, conHora = false) {
   }).format(fecha);
 }
 
+// El ancho util excluye la barra vertical del navegador. Evita que la
+// campana o su panel queden fuera de la pantalla al aparecer el scroll.
+function anchoViewport() {
+  if (typeof window === "undefined") return 0;
+  return document.documentElement.clientWidth || window.innerWidth;
+}
+
 function limitarPosicion(x, y) {
   if (typeof window === "undefined") return { x: 20, y: 90 };
   return {
-    x: Math.min(Math.max(Number(x) || MARGEN, MARGEN), Math.max(MARGEN, window.innerWidth - ANCHO_BOTON - MARGEN)),
-    y: Math.min(Math.max(Number(y) || MARGEN, MARGEN), Math.max(MARGEN, window.innerHeight - ALTO_BOTON - MARGEN)),
+    x: Math.min(Math.max(Number(x) || MARGEN, MARGEN), Math.max(MARGEN, anchoViewport() - Math.max(ANCHO_BOTON, 44) - MARGEN)),
+    y: Math.min(Math.max(Number(y) || MARGEN, MARGEN), Math.max(MARGEN, window.innerHeight - Math.max(ALTO_BOTON, 44) - MARGEN)),
   };
 }
 
@@ -70,7 +77,7 @@ function obtenerPosicionInicial() {
   } catch (error) {
     console.warn("No se pudo leer la posición de notificaciones:", error);
   }
-  return limitarPosicion(window.innerWidth - 84, 92);
+  return limitarPosicion(anchoViewport() - 84, 92);
 }
 
 function crearGrupos(datos, alertasInventario, permisos) {
@@ -242,14 +249,25 @@ export default function Notificaciones() {
   }, [abierto]);
 
   useEffect(() => {
+    let anchoAnterior = anchoViewport();
     function mantenerEnPantalla() {
+      anchoAnterior = anchoViewport();
       const siguiente = limitarPosicion(posicionRef.current.x, posicionRef.current.y);
       posicionRef.current = siguiente;
       setPosicion(siguiente);
       try { window.localStorage.setItem(STORAGE_POSICION, JSON.stringify(siguiente)); } catch { /* opcional */ }
     }
     window.addEventListener("resize", mantenerEnPantalla);
-    return () => window.removeEventListener("resize", mantenerEnPantalla);
+    const observer = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(() => {
+          if (anchoViewport() !== anchoAnterior) mantenerEnPantalla();
+        })
+      : null;
+    observer?.observe(document.documentElement);
+    return () => {
+      window.removeEventListener("resize", mantenerEnPantalla);
+      observer?.disconnect();
+    };
   }, []);
 
   const grupos = useMemo(
@@ -309,16 +327,16 @@ export default function Notificaciones() {
     navigate(ruta);
   }
 
-  const anchoPanel = typeof window === "undefined" ? 460 : Math.min(460, window.innerWidth - 20);
+  const anchoPanel = typeof window === "undefined" ? 460 : Math.min(460, anchoViewport() - 20);
   const abrirArriba = typeof window !== "undefined" && posicion.y > window.innerHeight / 2;
   // Mantener una altura util para las listas, sin cortar el panel si la
   // campana esta en el centro o en la parte inferior de la pantalla.
   const altoPanel = typeof window === "undefined" ? 620 : Math.min(680, window.innerHeight - 20);
   const izquierdaPanel = typeof window === "undefined" ? 10 : Math.min(
-    Math.max(10, posicion.x > window.innerWidth / 2 ? posicion.x + ANCHO_BOTON - anchoPanel : posicion.x),
-    window.innerWidth - anchoPanel - 10,
+    Math.max(10, posicion.x > anchoViewport() / 2 ? posicion.x + ANCHO_BOTON - anchoPanel : posicion.x),
+    anchoViewport() - anchoPanel - 10,
   );
-  const arribaDeseada = abrirArriba ? posicion.y - altoPanel - 10 : posicion.y + ALTO_BOTON + 10;
+  const arribaDeseada = abrirArriba ? posicion.y - altoPanel - 10 : posicion.y + Math.max(ALTO_BOTON, 44) + 10;
   const arribaPanel = typeof window === "undefined" ? 10 : Math.min(
     Math.max(10, arribaDeseada),
     Math.max(10, window.innerHeight - altoPanel - 10),

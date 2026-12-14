@@ -2110,3 +2110,24 @@ button.selected.current-week {
     .cartera-modal .cartera-payment-actions > button { flex: 1 1 auto; }
   }
 }
+
+
+/* WebBuys V13 - adaptacion responsive (solo pantalla). */
+@media screen and (max-width: 1100px) {
+.cartera-summary-grid,
+.cartera-account-summary,
+.cartera-payment-grid,
+.cartera-details-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+.cartera-summary-grid > *,
+.cartera-account-summary > *,
+.cartera-payment-grid > *,
+.cartera-details-grid > * { min-width: 0; max-width: 100%; }
+}
+@media screen and (max-width: 600px) {
+.cartera-payment-grid,
+.cartera-details-grid { grid-template-columns: minmax(0, 1fr); }
+.cartera-payment-grid > *,
+.cartera-details-grid > * { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
+.cartera-search {min-width:0; width:100%; max-width:100%;} .cartera-toolbar, .cartera-modal-header-actions {flex-wrap:wrap;}
+}
+

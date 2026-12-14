@@ -211,3 +211,12 @@
     grid-column: auto;
   }
 }
+
+/* WebBuys V13 - adaptacion responsive (solo pantalla). */
+@media screen and (max-width: 1100px) {
+}
+@media screen and (max-width: 600px) {
+.usuario-modal-grid { grid-template-columns: minmax(0, 1fr); }
+.usuario-modal-grid > * { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
+}
+

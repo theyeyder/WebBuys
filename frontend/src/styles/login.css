@@ -369,3 +369,15 @@ body:has(> #root > .login-page) {
 .login-card .login-version { white-space: normal; overflow-wrap: anywhere; }
 /* No se fuerza overflow:hidden en html/body: con zoom extremo o mensajes
    largos se conserva el acceso a todos los controles mediante scroll natural. */
+
+
+/* WebBuys V13 - adaptacion responsive (solo pantalla). */
+@media screen and (max-width: 1100px) {
+}
+@media screen and (max-width: 600px) {
+.login-page.spatial-bg {padding-inline:12px; min-width:0;}
+.login-page .login-card {width:100%; min-width:0; max-width:100%; padding-inline:clamp(14px,5vw,28px);}
+.login-card h1 {font-size:clamp(24px,7vw,32px);overflow-wrap:anywhere;}
+.login-card .login-input-wrap input {font-size:16px;}
+}
+

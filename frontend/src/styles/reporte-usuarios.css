@@ -667,3 +667,14 @@
   .rpu-print-header h1 { font-size: 15px; color: #0f766e; margin: 0; }
   .rpu-print-header p { font-size: 10px; margin: 2px 0 0; overflow-wrap: anywhere; }
 }
+
+
+/* WebBuys V13 - adaptacion responsive (solo pantalla). */
+@media screen and (max-width: 1100px) {
+.rpu-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+.rpu-stats > * { min-width: 0; max-width: 100%; }
+}
+@media screen and (max-width: 600px) {
+.rpu-filter {min-width:0;max-width:100%;flex:1 1 140px;}
+}
+

@@ -109,7 +109,8 @@ function ConfiguracionRetractil({ ruta, opciones }) {
   }, [ruta]);
 
   function esCursor(event) {
-    return event.pointerType === "mouse" || event.pointerType === "pen";
+    return window.matchMedia("(min-width: 601px) and (hover: hover)").matches &&
+      (event.pointerType === "mouse" || event.pointerType === "pen");
   }
 
   function entrarBarra(event) {

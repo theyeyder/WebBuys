@@ -1,5 +1,7 @@
 import {
   useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -32,6 +34,29 @@ export default function UserFooter() {
     setNombreEmpresa,
   ] = useState("");
 
+
+  const footerRef = useRef(null);
+
+  // Medir el espacio real para no tapar controles con el pie fijo.
+  useLayoutEffect(() => {
+    const footer = footerRef.current;
+    const root = document.getElementById("root");
+    if (!footer || !root) return;
+    const medir = () => {
+      const fijo = window.getComputedStyle(footer).position === "fixed";
+      const alto = fijo ? Math.ceil(footer.getBoundingClientRect().height) + 8 : 0;
+      root.style.setProperty("--wb-footer-real", `${alto}px`);
+    };
+    medir();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(medir) : null;
+    observer?.observe(footer);
+    window.addEventListener("resize", medir);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", medir);
+      root.style.removeProperty("--wb-footer-real");
+    };
+  }, []);
 
   /* =========================================
      CARGAR EMPRESA
@@ -89,7 +114,7 @@ export default function UserFooter() {
 
   return (
 
-    <footer className="user-footer">
+    <footer ref={footerRef} className="user-footer">
 
 
       {/* USUARIO */}

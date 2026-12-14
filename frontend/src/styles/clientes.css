@@ -1884,3 +1884,25 @@
   }
 
 }
+
+
+/* WebBuys V13 - adaptacion responsive (solo pantalla). */
+@media screen and (max-width: 1100px) {
+.clientes-form-section-grid--identificacion,
+.clientes-form-section-grid--contacto,
+.clientes-form-section-grid--configuracion { grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.clientes-form-section-grid--identificacion > *,
+.clientes-form-section-grid--contacto > *,
+.clientes-form-section-grid--configuracion > * { min-width: 0; max-width: 100%; }
+}
+@media screen and (max-width: 600px) {
+.clientes-form-section-grid--identificacion,
+.clientes-form-section-grid--contacto,
+.clientes-form-section-grid--configuracion,
+.clientes-search-modal-filters { grid-template-columns: minmax(0, 1fr); }
+.clientes-form-section-grid--identificacion > *,
+.clientes-form-section-grid--contacto > *,
+.clientes-form-section-grid--configuracion > *,
+.clientes-search-modal-filters > * { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
+}
+

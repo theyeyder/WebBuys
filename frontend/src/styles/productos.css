@@ -1784,3 +1784,31 @@ tr:hover {
     background: #218476;
   }
 }
+
+
+/* WebBuys V13 - adaptacion responsive (solo pantalla). */
+@media screen and (max-width: 1100px) {
+.productos-form-grid,
+.productos-sale-grid,
+.productos-extra-grid,
+.productos-presentacion-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); }
+.productos-form-grid > *,
+.productos-sale-grid > *,
+.productos-extra-grid > *,
+.productos-presentacion-fields > * { min-width: 0; max-width: 100%; }
+}
+@media screen and (max-width: 600px) {
+.productos-form-grid,
+.productos-sale-grid,
+.productos-extra-grid,
+.productos-presentacion-fields,
+.productos-price-rule,
+.productos-search-modal-filters { grid-template-columns: minmax(0, 1fr); }
+.productos-form-grid > *,
+.productos-sale-grid > *,
+.productos-extra-grid > *,
+.productos-presentacion-fields > *,
+.productos-price-rule > *,
+.productos-search-modal-filters > * { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
+}
+

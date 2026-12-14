@@ -202,10 +202,8 @@ export default function ModuleSearch() {
                 type="button"
                 key={resultado.ruta}
                 className="module-search-result"
-                onMouseDown={(event) => {
-                  event.preventDefault();
-                  navegar(resultado.ruta);
-                }}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => navegar(resultado.ruta)}
               >
                 <div className="module-search-result-text">
                   <strong>{resultado.nombre}</strong>

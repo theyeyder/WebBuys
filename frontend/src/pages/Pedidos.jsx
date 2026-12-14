@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -200,6 +201,20 @@ function pedidoTieneProductosPorPeso(
 /* =========================================
    CALCULAR PRECIO EN PANTALLA
 ========================================= */
+
+function etiquetaTipoVenta(producto) {
+  if (producto?.tipoVenta === "Peso") {
+    const unidad = String(producto.unidad || "").trim();
+    return unidad.toLowerCase() === "kg" ? "Por Kg" : unidad ? `Por peso (${unidad})` : "Por peso";
+  }
+  return producto?.tipoVenta === "Unidad" ? "Por unidad" : "Tipo de venta no definido";
+}
+
+function presentacionesActivasBusqueda(producto) {
+  return (producto?.presentacionesAdicionales || []).filter(
+    p => p.estado === "Activo" || p.estado === "Activa" || p.estado === true
+  );
+}
 
 function calcularPrecioVista(
   precioVenta,
@@ -1272,6 +1287,30 @@ export default function Pedidos() {
     y: 0,
   });
 
+  // Reubicar el modal si cambia el viewport o su tamano (zoom/rotacion).
+  // En pantallas pequenas CSS fija la posicion; en escritorio conserva el arrastre.
+  useLayoutEffect(() => {
+    if (!modalPedido || !modalPedidoRef.current) return;
+    const modal = modalPedidoRef.current;
+    const ajustar = () => {
+      const maxX = Math.max(8, window.innerWidth - modal.offsetWidth - 8);
+      const maxY = Math.max(8, window.innerHeight - modal.offsetHeight - 8);
+      setPosicionModalPedido((actual) => {
+        const x = Math.max(8, Math.min(actual.x, maxX));
+        const y = Math.max(8, Math.min(actual.y, maxY));
+        return x === actual.x && y === actual.y ? actual : { x, y };
+      });
+    };
+    ajustar();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(ajustar) : null;
+    observer?.observe(modal);
+    window.addEventListener("resize", ajustar);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", ajustar);
+    };
+  }, [modalPedido]);
+
   const arrastrePedidoRef = useRef({
     activo: false,
     offsetX: 0,
@@ -1884,19 +1923,13 @@ export default function Pedidos() {
 
             producto.tipoVenta,
 
+            etiquetaTipoVenta(producto),
+
           ];
 
 
-          const presentaciones =
-            (
-              producto
-                .presentacionesAdicionales ||
-              []
-            )
-              .map(
-                (presentacion) =>
-                  presentacion.nombre
-              );
+          const presentaciones = presentacionesActivasBusqueda(producto)
+            .flatMap(p => [p.nombre, p.unidad, p.tipoVenta, etiquetaTipoVenta(p)]);
 
 
           const contenido =
@@ -1938,6 +1971,16 @@ export default function Pedidos() {
      SELECCIONAR PRODUCTO BUSCADO
   ========================================= */
 
+  function cantidadInicialProducto(producto, presentacion = null) {
+    return (presentacion?.tipoVenta || producto?.tipoVenta) === "Peso" ? "0" : "1";
+  }
+
+  function cambiarPresentacionProducto(id) {
+    const presentacion = productoActual?.presentacionesAdicionales?.find(p => p._id === id) || null;
+    setPresentacionSeleccionada(id);
+    setCantidad(cantidadInicialProducto(productoActual, presentacion));
+  }
+
   function seleccionarProductoBuscado(
     producto
   ) {
@@ -1958,9 +2001,7 @@ export default function Pedidos() {
       ""
     );
 
-    setCantidad(
-      "1"
-    );
+    setCantidad(cantidadInicialProducto(producto));
 
   }
 
@@ -2033,6 +2074,7 @@ export default function Pedidos() {
       productoEncontrado?._id ||
       ""
     );
+    setCantidad(cantidadInicialProducto(productoEncontrado));
 
   }
 
@@ -5419,6 +5461,18 @@ export default function Pedidos() {
 
                                       </span>
 
+                                      <span style={{ whiteSpace: "normal", overflowWrap: "anywhere", fontSize: "11px", fontWeight: 700, color: "#0f766e" }}>
+                                        Venta principal: {etiquetaTipoVenta(producto)}
+                                        {producto.tipoVenta !== "Peso" && producto.unidad ? ` · ${producto.unidad}` : ""}
+                                      </span>
+                                      {presentacionesActivasBusqueda(producto).length > 0 && (
+                                        <span style={{ whiteSpace: "normal", overflowWrap: "anywhere", fontSize: "11px" }}>
+                                          Presentaciones: {presentacionesActivasBusqueda(producto).map(p =>
+                                            `${p.nombre || p.unidad || "Presentación"} (${etiquetaTipoVenta(p)})`
+                                          ).join(" · ")}
+                                        </span>
+                                      )}
+
                                     </div>
 
 
@@ -5543,7 +5597,7 @@ export default function Pedidos() {
                               ),
                           ]}
                           onChange={
-                            setPresentacionSeleccionada
+                            cambiarPresentacionProducto
                           }
                           ariaLabel="Seleccionar presentación"
                         />

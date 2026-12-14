@@ -41,15 +41,43 @@ function salidaCaja(c) {
   };
 }
 
-async function totales(cajaId,db=prisma) {
-  const movs = await db.movimientoCaja.findMany({ where: { cajaId, estado: "Activo" } });
+// Las ventas a crédito no son recaudos. Se consultan por la fecha REAL de
+// entrega durante los periodos en que esta caja estuvo abierta. No se crean
+// movimientos monetarios ni se utilizan los saldos/abonos de Cartera.
+async function periodosCajaAbierta(caja, hasta, db) {
+  const reversiones = await db.auditoria.findMany({
+    where: { modulo: "Caja", accion: "REVERTIR_CIERRE", registroId: caja.id },
+    orderBy: { createdAt: "asc" },
+    select: { datosAnteriores: true, datosNuevos: true, createdAt: true },
+  });
+  let inicio = new Date(caja.fechaApertura);
+  const periodos = [];
+  for (const r of reversiones) {
+    const cierre = new Date(r.datosAnteriores?.fechaCierre || NaN);
+    const reapertura = new Date(r.datosNuevos?.fechaReversion || r.createdAt);
+    if (!Number.isFinite(cierre.getTime()) || !Number.isFinite(reapertura.getTime()) ||
+        cierre < inicio || reapertura < cierre || reapertura > hasta) continue;
+    periodos.push({ fechaEntregaReal: { gte: inicio, lt: cierre } });
+    inicio = reapertura;
+  }
+  periodos.push({ fechaEntregaReal: { gte: inicio, lte: hasta } });
+  return periodos;
+}
+
+function conciliacionVentas(t) {
+  const totalMediosPago = Number((numero(t.totalEfectivoPedidos) + numero(t.totalTransferencias) + numero(t.totalCredito)).toFixed(2));
+  return { totalMediosPago, diferenciaConciliacion: Number((numero(t.totalVentasEntregadas) - totalMediosPago).toFixed(2)) };
+}
+
+async function totales(caja,db=prisma,hasta=new Date()) {
+  const movs = await db.movimientoCaja.findMany({ where: { cajaId: caja.id, estado: "Activo" } });
   let totalIngresos=0,totalEgresos=0,totalIngresosManuales=0,totalEfectivoPedidos=0,totalTransferencias=0,totalCredito=0,totalVentasEntregadas=0;
   let netoEfectivo=0;
   const pedidos = new Set();
   for (const m of movs) {
     const v=numero(m.valor);
     if(m.afectaEfectivo)netoEfectivo+=m.tipo==="Ingreso"?v:m.tipo==="Egreso"?-v:0;
-    if (m.tipo==="Ingreso") totalIngresos+=v;
+    if (m.tipo==="Ingreso" && !(m.origen==="Pedido" && m.metodoPago==="Crédito")) totalIngresos+=v;
     if (m.tipo==="Egreso") totalEgresos+=v;
     if (m.tipo==="Ingreso" && m.origen==="Manual") totalIngresosManuales+=v;
     if (m.origen==="Pedido") {
@@ -58,6 +86,24 @@ async function totales(cajaId,db=prisma) {
       if (m.metodoPago==="Efectivo") totalEfectivoPedidos+=v;
       if (m.metodoPago==="Transferencia") totalTransferencias+=v;
       if (m.metodoPago==="Crédito") totalCredito+=v;
+    }
+  }
+  // Un movimiento activo de Pedido ya representa la venta. Excluirlo de
+  // esta consulta evita duplicar ventas antiguas que sí tengan movimiento.
+  if (caja.estado === "Abierta") {
+    const creditos = await db.entrega.findMany({
+      where: {
+        estado: "Entregado", metodoPago: "Crédito",
+        OR: await periodosCajaAbierta(caja, hasta, db),
+        movimientosCaja: { none: { origen: "Pedido", estado: "Activo" } },
+      },
+      select: { pedidoId: true, total: true },
+    });
+    for (const e of creditos) {
+      if (pedidos.has(e.pedidoId)) continue;
+      pedidos.add(e.pedidoId);
+      totalCredito += numero(e.total);
+      totalVentasEntregadas += numero(e.total);
     }
   }
   return {
@@ -74,8 +120,15 @@ async function totales(cajaId,db=prisma) {
 }
 
 async function construirResumen(caja) {
-  if (!caja) return { abierta: false, caja: null, resumen: { saldoInicial:0,totalIngresos:0,totalEgresos:0,saldoActual:0,saldoEsperado:0 }, movimientos: [] };
-  const t=await totales(caja.id);
+  if (!caja) return { abierta: false, caja: null, resumen: { saldoInicial:0,totalIngresos:0,totalEgresos:0,saldoActual:0,saldoEsperado:0,cantidadPedidosEntregados:0,totalVentasEntregadas:0,totalEfectivoPedidos:0,totalTransferencias:0,totalCredito:0,totalMediosPago:0,diferenciaConciliacion:0 }, movimientos: [] };
+  const t=await totales(caja);
+  // Los cierres conservan los totales guardados en su momento. No recalcular
+  // ventas históricas con el estado actual de entregas que pudieron cambiar.
+  if (caja.estado === "Cerrada") {
+    for (const campo of ["cantidadPedidosEntregados","totalVentasEntregadas","totalEfectivoPedidos","totalTransferencias","totalCredito","totalIngresos","totalIngresosManuales","totalEgresos"]) {
+      t[campo] = numero(caja[campo]);
+    }
+  }
   const saldoEsperado=caja.estado==="Cerrada"?numero(caja.saldoEsperado):Number((numero(caja.saldoInicial)+t.netoEfectivo).toFixed(2));
   const movimientos=await prisma.movimientoCaja.findMany({
     where:{cajaId:caja.id,estado:"Activo"},
@@ -86,7 +139,7 @@ async function construirResumen(caja) {
     abierta: caja.estado === "Abierta",
     caja: salidaCaja(caja),
     resumen: {
-      saldoInicial:numero(caja.saldoInicial), ...t, saldoActual:saldoEsperado, saldoEsperado,
+      saldoInicial:numero(caja.saldoInicial), ...t, ...conciliacionVentas(t), saldoActual:saldoEsperado, saldoEsperado,
       efectivoContado:caja.efectivoContado===null?null:numero(caja.efectivoContado),
       diferencia:caja.diferencia===null?null:numero(caja.diferencia),
     },
@@ -148,7 +201,7 @@ async function crearMovimiento(req,res){
       const actual=await tx.caja.findUnique({where:{id:caja.id}});
       if(!actual||actual.estado!=="Abierta"){const e=new Error("La caja ya no está abierta.");e.status=409;throw e;}
       if(tipo==="Egreso"){
-        const t=await totales(actual.id,tx);
+        const t=await totales(actual,tx);
         if(valor>numero(actual.saldoInicial)+t.netoEfectivo){const e=new Error("El egreso supera el efectivo disponible en caja.");e.status=400;throw e;}
       }
       return tx.movimientoCaja.create({data:{cajaId:actual.id,tipo,origen:"Manual",concepto,valor,metodoPago:"",afectaEfectivo:true,observacion:texto(req.body?.observacion),usuarioId:uid,estado:"Activo"},include:{usuario:true,pedido:true,entrega:true,factura:true,cartera:true}});
@@ -176,9 +229,10 @@ async function cerrar(req,res){
       await tx.$queryRaw`SELECT id FROM cajas WHERE id = ${caja.id}::uuid FOR UPDATE`;
       const actual=await tx.caja.findUnique({where:{id:caja.id}});
       if(!actual||actual.estado!=="Abierta"){const e=new Error("La caja ya no está abierta.");e.status=409;throw e;}
-      const {netoEfectivo,...t}=await totales(actual.id,tx);
+      const fechaCierre = new Date();
+      const {netoEfectivo,...t}=await totales(actual,tx,fechaCierre);
       const saldoEsperado=Number((numero(actual.saldoInicial)+netoEfectivo).toFixed(2));
-      return tx.caja.update({where:{id:actual.id},data:{...t,saldoEsperado,efectivoContado:efectivo,...b,diferencia:efectivo-saldoEsperado,fechaCierre:new Date(),estado:"Cerrada",observacionesCierre:texto(req.body?.observaciones),cerradoPorId:uid},include:{abiertoPor:true,cerradoPor:true}});
+      return tx.caja.update({where:{id:actual.id},data:{...t,saldoEsperado,efectivoContado:efectivo,...b,diferencia:efectivo-saldoEsperado,fechaCierre,estado:"Cerrada",observacionesCierre:texto(req.body?.observaciones),cerradoPorId:uid},include:{abiertoPor:true,cerradoPor:true}});
     });
     await registrarAuditoriaPostgreSQL({req,modulo:"Caja",accion:"CERRAR",registroId:cerrada.id,codigoRegistro:cerrada.codigo,descripcion:`Se cerró la caja ${cerrada.codigo}.`});
     return res.json(await construirResumen(cerrada));

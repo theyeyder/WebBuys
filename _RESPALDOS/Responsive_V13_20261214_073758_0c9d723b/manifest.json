@@ -1,0 +1,49 @@
+{
+  "version": "V13-responsive-revision-2026-12-14",
+  "files": [
+    {
+      "path": "frontend/src/components/ModuleSearch.jsx",
+      "before": "bddcce5357342cd9ca2f569e3adf66c82e9dd6ff06b7fb95372cd884b16d235b",
+      "after": "ff7b0f96dad62bad980f51da56f67ef9eec67e8c9a02fae30eab3a2482ff9ea6"
+    },
+    {
+      "path": "frontend/src/components/ModulosMenu.jsx",
+      "before": "78fcec0c897eb9ff63b87ed510c9ee00368c544afe4c7bfd329a16e713948355",
+      "after": "70e53071e3b41d92973a8e05c59b57b0d7aeea15fe19083532ad5c34b741f22a"
+    },
+    {
+      "path": "frontend/src/components/Notificaciones.jsx",
+      "before": "39e8c4a99deac9d5e1d3dcbb27b302c26015ae401207f29e7d6ff0592e8fb3f7",
+      "after": "3c158551c5e6cf3e707624ce146966ec45c39c86cbd7bd97f3b896c67d41bcf5"
+    },
+    {
+      "path": "frontend/src/components/UserFooter.jsx",
+      "before": "01f203de04c8a7d31518839b507019a610c44af7b3f505aae38324650ad2ec67",
+      "after": "319ad476c2bc8af07d7cbc7455ae679797e4e4eb57359521c9b4152beae2202e"
+    },
+    {
+      "path": "frontend/src/pages/Pedidos.jsx",
+      "before": "bf3b9ed3adaca4b2998753ef8ca14ef7e393d316a871454615848dbebaaecf39",
+      "after": "5c191e35618cc4215019a9c2f78291c73ac4c78be4adad70382824533aa9aca6"
+    },
+    {
+      "path": "frontend/src/styles/responsive.css",
+      "before": "8d31b98d73b6862a245dd423a860709444d21728db19af3c9a4fe6f93b0c05b9",
+      "after": "af3f969da9c1ef91c2bf1d9422b5ad33316420b58b254cbe3f0a66e32cf7a9f7"
+    }
+  ],
+  "guards": [
+    {
+      "path": "frontend/src/main.jsx",
+      "sha256": "1c2109ed01c4cf476b2d12b91a0dd74b060975ba61c74aa99b747ba4c317ad30"
+    },
+    {
+      "path": "frontend/package.json",
+      "sha256": "9486d8045dc6437ee2bdeb20e3d47b749d28621494a7bb1348066412450de28b"
+    },
+    {
+      "path": "frontend/index.html",
+      "sha256": "bc8b74f1900a55e19d88ef95b871a4242a2f457439831afae48dd6a04112ce66"
+    }
+  ]
+}

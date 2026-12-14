@@ -1439,3 +1439,19 @@ button.selected.current-week::after {
     font-size: 9px;
   }
 }
+
+
+/* WebBuys V13 - adaptacion responsive (solo pantalla). */
+@media screen and (max-width: 1100px) {
+.inventario-summary-grid,
+.inventario-toolbar { grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); }
+.inventario-summary-grid > *,
+.inventario-toolbar > * { min-width: 0; max-width: 100%; }
+}
+@media screen and (max-width: 600px) {
+.inventario-form-grid,
+.inventario-toolbar { grid-template-columns: minmax(0, 1fr); }
+.inventario-form-grid > *,
+.inventario-toolbar > * { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
+}
+

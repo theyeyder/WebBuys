@@ -6738,3 +6738,36 @@ button.selected.current-week::after {
     align-self: start;
   }
 }
+
+
+/* WebBuys V13 - adaptacion responsive (solo pantalla). */
+@media screen and (max-width: 1100px) {
+.caja-summary-grid,
+.caja-session-info,
+.caja-last-close,
+.caja-sales-grid,
+.caja-cash-grid,
+.caja-detail-grid,
+.caja-detail-sales-grid,
+.caja-conteo-resumen { grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); }
+.caja-summary-grid > *,
+.caja-session-info > *,
+.caja-last-close > *,
+.caja-sales-grid > *,
+.caja-cash-grid > *,
+.caja-detail-grid > *,
+.caja-detail-sales-grid > *,
+.caja-conteo-resumen > * { min-width: 0; max-width: 100%; }
+.caja-open-card { grid-template-columns: minmax(0, 1fr); }
+.caja-open-card > * { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
+}
+@media screen and (max-width: 600px) {
+.caja-detail-grid,
+.caja-denominacion-row,
+.caja-conteo-cierre-row { grid-template-columns: minmax(0, 1fr); }
+.caja-detail-grid > *,
+.caja-denominacion-row > *,
+.caja-conteo-cierre-row > * { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
+.caja-history-filters, .caja-movement-tools {flex-wrap:wrap;}
+}
+

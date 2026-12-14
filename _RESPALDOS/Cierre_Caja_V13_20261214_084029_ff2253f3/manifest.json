@@ -1,0 +1,37 @@
+{
+  "version": "V13-cierre-caja-cabecera-fija",
+  "files": [
+    {
+      "path": "frontend/src/pages/Caja.jsx",
+      "before": "779c2339b358c16ca709648f529cd9c0c9fb7328986febe9d5f144cf1f371f4c",
+      "after": "33f5473018d24d71df8f2d8230410a183502d05c6f7887f890369464bd017228"
+    },
+    {
+      "path": "frontend/src/styles/caja-cierre.css",
+      "before": "8f862e77ba4acabc6a2fe84677e1396c2a64d3162f34687ddcf5d9e6dbc4b823",
+      "after": "cfba8de8596064309b63259cb82f43183022cbf1d721970b9969366db816525c"
+    }
+  ],
+  "guards": [
+    {
+      "path": "frontend/src/main.jsx",
+      "sha256": "1c2109ed01c4cf476b2d12b91a0dd74b060975ba61c74aa99b747ba4c317ad30"
+    },
+    {
+      "path": "frontend/package.json",
+      "sha256": "9486d8045dc6437ee2bdeb20e3d47b749d28621494a7bb1348066412450de28b"
+    },
+    {
+      "path": "frontend/index.html",
+      "sha256": "bc8b74f1900a55e19d88ef95b871a4242a2f457439831afae48dd6a04112ce66"
+    },
+    {
+      "path": "frontend/src/styles/caja.css",
+      "sha256": "10db484c2a79003436a58588001d2291d674f492fc86107ab8d22087f3edfe78"
+    },
+    {
+      "path": "frontend/src/styles/responsive.css",
+      "sha256": "9e8fcf1fe1d62e45f7db988479c74de8262ec9b3d8f1155c5098c3c94636552a"
+    }
+  ]
+}

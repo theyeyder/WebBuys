@@ -1398,3 +1398,21 @@
 .facturacion-calendario-pie button:hover { filter: brightness(.96); }
 @media(max-width:850px) { .facturacion-filtros .facturacion-calendario-campo { flex: 1 1 145px; } }
 @media(prefers-reduced-motion:no-preference) { .facturacion-calendario-trigger { transition: border-color .15s, background-color .15s; } }
+
+
+/* WebBuys V13 - adaptacion responsive (solo pantalla). */
+@media screen and (max-width: 1100px) {
+.facturacion-indicadores,
+.facturacion-info-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
+.facturacion-indicadores > *,
+.facturacion-info-grid > * { min-width: 0; max-width: 100%; }
+.facturacion-layout { grid-template-columns: minmax(0, 1fr); }
+.facturacion-layout > * { grid-column: 1 / -1; min-width: 0; max-width: 100%; }
+}
+@media screen and (max-width: 600px) {
+ .facturacion-filtros > label, .facturacion-filtros .facturacion-calendario-campo {flex:1 1 140px; min-width:0; max-width:100%;}
+.facturacion-vistas {flex-wrap:wrap;}
+.facturacion-vistas > button {flex:1 1 140px; min-width:0; white-space:normal;}
+.facturacion-calendario-popover {max-width:calc(100vw - 16px); max-height:calc(100vh - 16px); max-height:calc(100dvh - 16px); overflow-y:auto;}
+}
+
