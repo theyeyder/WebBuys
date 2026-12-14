@@ -1,0 +1,28 @@
+﻿
+# Dependencias
+node_modules/
+
+# Variables de entorno
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Respaldos locales
+_RESPALDOS/
+*.bak
+*.dump
+*.backup
+
+# Archivos cargados
+/backend/uploads/
+
+# Paquetes de actualizacion
+*.zip
+
+# Compilaciones
+dist/
+
+# Registros
+*.log
+
