@@ -8,20 +8,36 @@
     "start": "node src/server.js"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.3",
-    "bcryptjs": "latest",
-    "cors": "latest",
-    "dotenv": "latest",
-    "exceljs": "^4.4.0",
-    "express": "latest",
-    "jsonwebtoken": "latest",
-    "morgan": "latest",
-    "multer": "^2.2.0",
-    "pdfmake": "^0.3.11",
-    "sharp": "^0.34.1"
+    "@prisma/client": "6.19.3",
+    "bcryptjs": "2.4.3",
+    "cors": "2.8.6",
+    "dotenv": "16.6.1",
+    "exceljs": "4.4.0",
+    "express": "4.22.3",
+    "jsonwebtoken": "9.0.3",
+    "morgan": "1.12.1",
+    "multer": "2.5.0",
+    "pdfmake": "0.3.11",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
-    "nodemon": "latest",
-    "prisma": "^6.19.3"
+    "nodemon": "3.1.11",
+    "prisma": "6.19.3"
+  },
+  "overrides": {
+    "proxy-addr": "2.0.8",
+    "body-parser": "1.20.9",
+    "qs": "6.16.3",
+    "exceljs": {
+      "unzipper": "0.12.5",
+      "uuid": "11.1.1",
+      "archiver-utils": {
+        "glob": "15.0.5"
+      }
+    },
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.2",
+      "effect": "3.22.6"
+    }
   }
 }
