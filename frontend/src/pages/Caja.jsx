@@ -67,13 +67,7 @@ import {
   imprimirFactura,
 } from "../utils/facturaImpresion.js";
 
-import {
-  listarPedidos,
-} from "../services/pedido.service.js";
-
-import {
-  listarFacturas,
-} from "../services/factura.service.js";
+import { obtenerComprobanteCaja, obtenerFacturaCaja } from "../services/auxiliares.service.js";
 
 import "../styles/caja.css";
 import "../styles/caja-paginacion.css";
@@ -666,8 +660,9 @@ function obtenerDiasCalendario(
 export default function Caja() {
 
   const {
-    esAdministrador,
+    esAdministrador, usuario,
   } = useAuth();
+  const puedeImprimirCaja = esAdministrador || usuario?.permisos?.caja?.imprimir === true;
 
 
   const [
@@ -1779,6 +1774,7 @@ export default function Caja() {
   function abrirVentanaImpresionCaja(
     titulo
   ) {
+    const tituloSeguro = String(titulo || "documento").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
     const ventana =
       window.open(
@@ -1810,10 +1806,7 @@ export default function Caja() {
       <html lang="es">
         <head>
           <meta charset="UTF-8">
-          <title>${String(
-            titulo ||
-            "Cargando..."
-          )}</title>
+          <title>${tituloSeguro}</title>
           <style>
             body {
               margin: 0;
@@ -1837,10 +1830,7 @@ export default function Caja() {
           </style>
         </head>
         <body>
-          <div>Cargando ${String(
-            titulo ||
-            "documento"
-          )}...</div>
+          <div>Cargando ${tituloSeguro}...</div>
         </body>
       </html>
     `);
@@ -1853,331 +1843,42 @@ export default function Caja() {
   }
 
 
-  async function abrirPedidoDesdeCaja(
-    movimiento
-  ) {
-
-    /*
-      Caja representa una venta ya finalizada.
-      Si el movimiento tiene una Entrega asociada,
-      abrimos el comprobante FINAL de Entrega para
-      mostrar peso real, subtotal, descuento y total
-      definitivos.
-
-      Los movimientos históricos sin Entrega conservan
-      como respaldo la impresión original del Pedido.
-    */
-    const entregaFinal =
-      movimiento?.entrega;
-
-
-    if (
-      entregaFinal &&
-      typeof entregaFinal ===
-        "object" &&
-      entregaFinal._id
-    ) {
-
-      const resultado =
-        imprimirEntrega(
-          entregaFinal
-        );
-
-
-      if (
-        resultado?.ok ===
-        false
-      ) {
-
-        setMensaje(
-          resultado.mensaje ||
-          "No fue posible abrir el comprobante final de la entrega."
-        );
-
-        setTipoMensaje(
-          resultado.tipo ||
-          "error"
-        );
-
-      }
-
-
-      return;
-
-    }
-
-
-    const codigo =
-      pedidoMovimiento(
-        movimiento
-      );
-
-
-    if (
-      !codigo ||
-      codigo ===
-        "—"
-    ) {
-
-      setMensaje(
-        "No fue posible identificar el pedido de esta entrega."
-      );
-
-      setTipoMensaje(
-        "error"
-      );
-
-      return;
-
-    }
-
-
-    const ventana =
-      abrirVentanaImpresionCaja(
-        codigo
-      );
-
-
-    if (!ventana) {
-      return;
-    }
-
-
+  async function abrirPedidoDesdeCaja(movimiento) {
+    if (!puedeImprimirCaja) return;
+    const codigo = pedidoMovimiento(movimiento);
+    const id = movimiento?._id || movimiento?.id;
+    if (!id) return;
+    const ventana = abrirVentanaImpresionCaja(codigo || "Comprobante");
+    if (!ventana) return;
     try {
-
-      const respuesta =
-        await listarPedidos();
-
-
-      const pedidos =
-        Array.isArray(
-          respuesta
-        )
-          ? respuesta
-          : respuesta?.pedidos ||
-            respuesta?.data ||
-            [];
-
-
-      const pedidoId =
-        idReferenciaCaja(
-          movimiento.pedido
-        );
-
-
-      const pedido =
-        pedidos.find(
-          (item) =>
-            (
-              pedidoId &&
-              String(
-                item._id
-              ) ===
-                pedidoId
-            ) ||
-            item.codigo ===
-              codigo
-        );
-
-
-      if (!pedido) {
-
-        ventana.close();
-
-
-        setMensaje(
-          `No se encontró el pedido ${codigo}.`
-        );
-
-        setTipoMensaje(
-          "error"
-        );
-
-        return;
-
-      }
-
-
-      const resultado =
-        imprimirPedido(
-          pedido,
-          ventana
-        );
-
-
-      if (
-        resultado?.ok ===
-        false
-      ) {
-
-        if (
-          !ventana.closed
-        ) {
-          ventana.close();
-        }
-
-
-        setMensaje(
-          resultado.mensaje ||
-          "No fue posible abrir la impresión del pedido."
-        );
-
-        setTipoMensaje(
-          resultado.tipo ||
-          "error"
-        );
-
-      }
-
-
+      const { tipo, documento } = await obtenerComprobanteCaja(id);
+      const resultado = tipo === "entrega"
+        ? imprimirEntrega(documento, { ventana, soloEntregado: true })
+        : imprimirPedido(documento, ventana);
+      if (resultado?.ok === false) throw new Error(resultado.mensaje || "No fue posible imprimir el comprobante.");
     } catch (error) {
-
-      if (
-        !ventana.closed
-      ) {
-        ventana.close();
-      }
-
-
-      console.error(
-        "Error abriendo pedido desde Caja:",
-        error
-      );
-
-
-      setMensaje(
-        error?.response?.data?.mensaje ||
-        "No fue posible cargar el pedido."
-      );
-
-      setTipoMensaje(
-        "error"
-      );
-
+      if (!ventana.closed) ventana.close();
+      setMensaje(error?.response?.data?.mensaje || error.message || "No fue posible consultar el comprobante.");
+      setTipoMensaje("error");
     }
-
   }
 
-
-  async function abrirFacturaDesdeCaja(
-    movimiento
-  ) {
-
-    const codigo =
-      facturaMovimiento(
-        movimiento
-      );
-
-
-    if (
-      !codigo ||
-      codigo ===
-        "Sin factura"
-    ) {
-      return;
-    }
-
-
-    const ventana =
-      abrirVentanaImpresionCaja(
-        codigo
-      );
-
-
-    if (!ventana) {
-      return;
-    }
-
-
+  async function abrirFacturaDesdeCaja(movimiento) {
+    if (!puedeImprimirCaja) return;
+    const codigo = facturaMovimiento(movimiento);
+    const id = movimiento?._id || movimiento?.id;
+    if (!id || !codigo || codigo === "Sin factura") return;
+    const ventana = abrirVentanaImpresionCaja(codigo);
+    if (!ventana) return;
     try {
-
-      const respuesta =
-        await listarFacturas();
-
-
-      const facturas =
-        Array.isArray(
-          respuesta
-        )
-          ? respuesta
-          : respuesta?.facturas ||
-            respuesta?.data ||
-            [];
-
-
-      const facturaId =
-        idReferenciaCaja(
-          movimiento.factura
-        );
-
-
-      const factura =
-        facturas.find(
-          (item) =>
-            (
-              facturaId &&
-              String(
-                item._id
-              ) ===
-                facturaId
-            ) ||
-            item.codigo ===
-              codigo
-        );
-
-
-      if (!factura) {
-
-        ventana.close();
-
-
-        setMensaje(
-          `No se encontró la factura ${codigo}.`
-        );
-
-        setTipoMensaje(
-          "error"
-        );
-
-        return;
-
-      }
-
-
-      imprimirFactura(
-        factura,
-        ventana
-      );
-
-
+      const factura = await obtenerFacturaCaja(id);
+      await imprimirFactura(factura, ventana, "/auxiliares/caja/logo");
     } catch (error) {
-
-      if (
-        !ventana.closed
-      ) {
-        ventana.close();
-      }
-
-
-      console.error(
-        "Error abriendo factura desde Caja:",
-        error
-      );
-
-
-      setMensaje(
-        error?.response?.data?.mensaje ||
-        "No fue posible cargar la factura."
-      );
-
-      setTipoMensaje(
-        "error"
-      );
-
+      if (!ventana.closed) ventana.close();
+      setMensaje(error?.response?.data?.mensaje || error.message || "No fue posible consultar la factura.");
+      setTipoMensaje("error");
     }
-
   }
-
 
   function observacionMovimiento(
     movimiento
@@ -2434,6 +2135,7 @@ export default function Caja() {
   async function imprimirCajaHistorial(
     id
   ) {
+    if (!puedeImprimirCaja) return;
 
     try {
 
@@ -3141,6 +2843,7 @@ export default function Caja() {
                               <button
                                 type="button"
                                 className="caja-document-link caja-order-code"
+                                disabled={!puedeImprimirCaja}
                                 onDoubleClick={() =>
                                   abrirPedidoDesdeCaja(
                                     movimiento
@@ -3207,6 +2910,7 @@ export default function Caja() {
                                 <button
                                   type="button"
                                   className="caja-document-link caja-invoice-code"
+                                  disabled={!puedeImprimirCaja}
                                   onClick={() =>
                                     abrirFacturaDesdeCaja(
                                       movimiento
@@ -3730,6 +3434,7 @@ export default function Caja() {
                                 )
                               }
                               title="Imprimir cierre"
+                              disabled={!puedeImprimirCaja}
                             >
                               🖨️
                             </button>
@@ -4829,6 +4534,7 @@ export default function Caja() {
                               <button
                                 type="button"
                                 className="caja-document-link caja-order-code"
+                                disabled={!puedeImprimirCaja}
                                 onDoubleClick={() =>
                                   abrirPedidoDesdeCaja(
                                     movimiento
@@ -4873,6 +4579,7 @@ export default function Caja() {
                                 <button
                                   type="button"
                                   className="caja-document-link caja-invoice-code"
+                                  disabled={!puedeImprimirCaja}
                                   onClick={() =>
                                     abrirFacturaDesdeCaja(
                                       movimiento
@@ -5071,8 +4778,9 @@ export default function Caja() {
               <button
                 type="button"
                 className="caja-btn caja-btn-primary"
+                disabled={!puedeImprimirCaja}
                 onClick={() =>
-                  imprimirCierreCaja(
+                  puedeImprimirCaja && imprimirCierreCaja(
                     detalleCaja
                   )
                 }

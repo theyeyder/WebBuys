@@ -17,9 +17,7 @@ import {
   eliminarProducto,
 } from "../services/producto.service.js";
 
-import {
-  listarCategorias,
-} from "../services/categoria.service.js";
+import { listarCategoriasProducto as listarCategorias } from "../services/auxiliares.service.js";
 
 import { useAuth }
   from "../context/AuthContext.jsx";

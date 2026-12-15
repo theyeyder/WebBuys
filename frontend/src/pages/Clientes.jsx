@@ -15,9 +15,7 @@ import {
   obtenerSiguienteCodigoCliente,
 } from "../services/cliente.service.js";
 
-import {
-  listarZonasDespacho,
-} from "../services/zonaDespacho.service.js";
+import { listarZonasCliente as listarZonasDespacho } from "../services/auxiliares.service.js";
 
 import "../styles/clientes.css";
 import clientesPrintCss from "../styles/clientes-print.css?inline";

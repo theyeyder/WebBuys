@@ -25,17 +25,11 @@ import {
   useAuth,
 } from "../context/AuthContext.jsx";
 
-import {
-  listarClientes,
-} from "../services/cliente.service.js";
+import { listarClientesPedido as listarClientes } from "../services/auxiliares.service.js";
 
-import {
-  listarEmpleadosPedidos,
-} from "../services/empleado.service.js";
+import { listarPersonalPedido as listarEmpleadosPedidos } from "../services/auxiliares.service.js";
 
-import {
-  listarProductos,
-} from "../services/producto.service.js";
+import { listarProductosPedido as listarProductos } from "../services/auxiliares.service.js";
 
 import {
   listarPedidos,
@@ -2745,9 +2739,8 @@ export default function Pedidos() {
 
 
     if (
-      descuentoAplicadoFormulario < 0 ||
-      descuentoAplicadoFormulario >
-      subtotalFormulario
+      puedeDarDescuento && (descuentoAplicadoFormulario < 0 ||
+      descuentoAplicadoFormulario > subtotalFormulario)
     ) {
 
       setMensaje(
@@ -2796,8 +2789,7 @@ export default function Pedidos() {
           form.fechaEntrega ||
           null,
 
-        descuento:
-          descuentoAplicadoFormulario,
+        ...(puedeDarDescuento ? { descuento: descuentoAplicadoFormulario } : {}),
 
         observaciones:
           form.observaciones.trim(),

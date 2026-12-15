@@ -60,19 +60,19 @@
             <tr>
 
               <td>
-                ${item.codigoProducto || ""}
+                ${escaparHtml(item.codigoProducto || "")}
               </td>
 
               <td>
 
-                ${item.nombre || ""}
+                ${escaparHtml(item.nombre || "")}
 
                 ${
                   item.presentacionNombre
                     ? `
                       <br>
                       <small>
-                        ${item.presentacionNombre}
+                        ${escaparHtml(item.presentacionNombre)}
                       </small>
                     `
                     : ""
@@ -81,15 +81,13 @@
               </td>
 
               <td>
-                ${
-                  item.marca ||
+                ${escaparHtml(item.marca ||
                   item.producto?.marca ||
-                  "Sin marca"
-                }
+                  "Sin marca")} 
               </td>
 
               <td>
-                ${item.cantidad || 0}
+                ${escaparHtml(item.cantidad || 0)}
               </td>
 
               ${mostrarValores ? `
@@ -194,7 +192,7 @@
           >
 
           <title>
-            ${pedido.codigo || "Pedido"} - WebBuys
+            ${escaparHtml(pedido.codigo || "Pedido")} - WebBuys
           </title>
 
           <style>
@@ -220,14 +218,14 @@
               </span>
 
               <h1>
-                Pedido ${pedido.codigo || ""}
+                Pedido ${escaparHtml(pedido.codigo || "")}
               </h1>
 
             </div>
 
 
             <div class="pedido-estado">
-              ${pedido.estado || "Borrador"}
+              ${escaparHtml(pedido.estado || "Borrador")}
             </div>
 
           </header>
@@ -258,7 +256,7 @@
                 </span>
 
                 <strong>
-                  ${cliente}
+                  ${escaparHtml(cliente)}
                 </strong>
 
               </div>
@@ -274,11 +272,9 @@
                   </span>
 
                   <strong>
-                    ${
-                      pedido.clienteTelefono ||
+                    ${escaparHtml(pedido.clienteTelefono ||
                       pedido.cliente?.telefono ||
-                      "Sin teléfono"
-                    }
+                      "Sin teléfono")} 
                   </strong>
 
                 </div>
@@ -292,10 +288,8 @@
                   </span>
 
                   <strong>
-                    ${
-                      pedido.metodoPago ||
-                      "Efectivo"
-                    }
+                    ${escaparHtml(pedido.metodoPago ||
+                      "Efectivo")} 
                   </strong>
 
                 </div>
@@ -310,11 +304,9 @@
                   </span>
 
                   <strong>
-                    ${
-                      pedido.clienteDireccion ||
+                    ${escaparHtml(pedido.clienteDireccion ||
                       pedido.cliente?.direccion ||
-                      "Sin dirección"
-                    }
+                      "Sin dirección")} 
                   </strong>
 
                 </div>
@@ -327,11 +319,9 @@
                   </span>
 
                   <strong>
-                    ${
-                      pedido.clienteCiudad ||
+                    ${escaparHtml(pedido.clienteCiudad ||
                       pedido.cliente?.ciudad ||
-                      "Sin ciudad"
-                    }
+                      "Sin ciudad")} 
                   </strong>
 
                 </div>
@@ -362,11 +352,9 @@
                   </span>
 
                   <strong>
-                    ${
-                      pedido.zonaDespachoNombre ||
+                    ${escaparHtml(pedido.zonaDespachoNombre ||
                       pedido.zonaDespacho?.nombre ||
-                      "Sin zona"
-                    }
+                      "Sin zona")} 
                   </strong>
 
                 </div>
@@ -379,11 +367,9 @@
                   </span>
 
                   <strong>
-                    ${
-                      pedido.rutaNombre ||
+                    ${escaparHtml(pedido.rutaNombre ||
                       pedido.ruta?.nombre ||
-                      "Sin ruta"
-                    }
+                      "Sin ruta")} 
                   </strong>
 
                 </div>
@@ -396,7 +382,7 @@
                   </span>
 
                   <strong>
-                    ${diasRuta}
+                    ${escaparHtml(diasRuta)}
                   </strong>
 
                 </div>
@@ -417,7 +403,7 @@
               </div>
 
               <strong class="info-empleado-nombre">
-                ${empleado}
+                ${escaparHtml(empleado)}
               </strong>
 
             </div>

@@ -1,8 +1,6 @@
-import {
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "../context/AuthContext.jsx";
+import { consultarDashboard, disponibilidadDashboard } from "../utils/dashboardPermisos.js";
 
 import useAutoRefresh
   from "../hooks/useAutoRefresh.js";
@@ -504,6 +502,16 @@ function variacionCantidad(
 
 
 export default function Dashboard() {
+  const { usuario } = useAuth();
+  // Remonta el contenido al cambiar de cuenta o permisos de la sesion.
+  const clave = JSON.stringify([usuario?._id, usuario?.id, usuario?.usuario, usuario?.rol, usuario?.permisos]);
+  return <DashboardContenido key={clave} usuario={usuario} />;
+}
+
+function DashboardContenido({ usuario }) {
+  const [estadosConsultas, setEstadosConsultas] = useState([]);
+  const solicitudRef = useRef(0);
+  const disponible = disponibilidadDashboard(usuario, estadosConsultas);
 
   const navigate =
     useNavigate();
@@ -591,6 +599,7 @@ export default function Dashboard() {
     mostrarCarga = true
   ) {
 
+    const solicitud = ++solicitudRef.current;
     try {
 
       if (
@@ -606,20 +615,13 @@ export default function Dashboard() {
       }
 
 
-      const resultados =
-        await Promise.allSettled([
-          listarPedidos(),
-          listarClientes(),
-          listarProductos(),
-          listarCategorias(),
-          listarEntregas(),
-          obtenerResumenCaja(),
-          listarMovimientosCaja(),
-          listarCartera(),
-          obtenerResumenCartera(),
-          listarEntregasFacturables(),
-          listarRutas(),
-        ]);
+      const resultados = await consultarDashboard(usuario, [
+        listarPedidos, listarClientes, listarProductos, listarCategorias,
+        listarEntregas, obtenerResumenCaja, listarMovimientosCaja,
+        listarCartera, obtenerResumenCartera, listarEntregasFacturables, listarRutas,
+      ]);
+      if (solicitud !== solicitudRef.current) return;
+      setEstadosConsultas(resultados.map(resultado => resultado.status));
 
 
       if (
@@ -826,6 +828,8 @@ export default function Dashboard() {
 
 
     } catch (error) {
+      if (solicitud !== solicitudRef.current) return;
+      setEstadosConsultas(Array(11).fill("rejected"));
 
       console.error(
         "Error cargando Dashboard:",
@@ -834,6 +838,7 @@ export default function Dashboard() {
 
 
     } finally {
+      if (solicitud !== solicitudRef.current) return;
 
       setCargando(
         false
@@ -852,6 +857,7 @@ export default function Dashboard() {
     () => {
 
       cargarDashboard();
+      return () => { solicitudRef.current++; };
 
     },
     []
@@ -1597,7 +1603,7 @@ export default function Dashboard() {
         detalle:
           `${creditosHoy} hoy · ${creditosAyer} ayer`,
       },
-    ];
+    ].filter(item => item.titulo === "Entregas" ? disponible.entregas : disponible.ventas);
 
 
   const entregasAtrasadas =
@@ -1801,7 +1807,7 @@ export default function Dashboard() {
       (
         alerta
       ) =>
-        alerta.activa
+        alerta.activa && Boolean(disponible[alerta.id === "caja" ? "alertaCaja" : alerta.id])
     );
 
 
@@ -2072,8 +2078,12 @@ export default function Dashboard() {
 
           <>
 
+            {disponible.error && <div className="dashboard-loading" role="status">Algunas consultas no están disponibles. Solo se muestran datos autorizados y cargados correctamente.</div>}
+            {!disponible.alguno && !disponible.error && <div className="dashboard-loading">No hay indicadores disponibles para los permisos de tu sesión.</div>}
+            {disponible.metricas && (
             <section className="dashboard-metrics">
 
+              {disponible.ventas && (
               <button
                 type="button"
                 className="dashboard-metric dashboard-metric-sales"
@@ -2097,8 +2107,10 @@ export default function Dashboard() {
                   {entregasHoy.length} venta(s) entregada(s)
                 </small>
               </button>
+              )}
 
 
+              {disponible.entregas && (
               <button
                 type="button"
                 className="dashboard-metric dashboard-metric-delivery"
@@ -2120,8 +2132,10 @@ export default function Dashboard() {
                   {entregasHoy.length} entregada(s) hoy
                 </small>
               </button>
+              )}
 
 
+              {disponible.cartera && (
               <button
                 type="button"
                 className={
@@ -2152,8 +2166,10 @@ export default function Dashboard() {
                   {carteraVencida.cantidad} cuenta(s) vencida(s)
                 </small>
               </button>
+              )}
 
 
+              {disponible.caja && (
               <button
                 type="button"
                 className={
@@ -2187,10 +2203,13 @@ export default function Dashboard() {
                     : "Abrir caja para registrar ventas"}
                 </small>
               </button>
+              )}
 
             </section>
+            )}
 
 
+            {(disponible.caja || disponible.entregas || disponible.alertas || disponible.rutas) && (
             <section className="dashboard-day-summary">
 
               <div>
@@ -2199,23 +2218,25 @@ export default function Dashboard() {
                 </strong>
 
                 <span>
-                  {cajaAbierta
-                    ? `Caja abierta${cajaActual?.codigo ? ` · ${cajaActual.codigo}` : ""}`
-                    : "Caja cerrada"}
-                  {" · "}
-                  {totalPorEntregar} entrega(s) pendiente(s)
-                  {" · "}
-                  {alertasAtencion.length} alerta(s)
+                  {[
+                    disponible.caja ? (cajaAbierta ? `Caja abierta${cajaActual?.codigo ? ` · ${cajaActual.codigo}` : ""}` : "Caja cerrada") : null,
+                    disponible.entregas ? `${totalPorEntregar} entrega(s) pendiente(s)` : null,
+                    disponible.alertas ? `${alertasAtencion.length} alerta(s) en consultas disponibles` : null,
+                  ].filter(Boolean).join(" · ")}
                 </span>
               </div>
 
+              {disponible.rutas && (
               <small>
                 {rutasHoy.length} ruta(s) programada(s) hoy
               </small>
+              )}
 
             </section>
+            )}
 
 
+            {disponible.alertas && (
             <section className="dashboard-attention">
 
               <header className="dashboard-section-heading">
@@ -2241,7 +2262,7 @@ export default function Dashboard() {
                 0 ? (
 
                 <div className="dashboard-attention-ok">
-                  No hay alertas operativas pendientes en este momento.
+                  No hay alertas en las consultas disponibles.
                 </div>
 
               ) : (
@@ -2292,10 +2313,13 @@ export default function Dashboard() {
               )}
 
             </section>
+            )}
 
 
+            {(disponible.rutas || comparativos.length > 0) && (
             <section className="dashboard-control-grid">
 
+              {disponible.rutas && (
               <article className="dashboard-panel dashboard-routes-panel">
 
                 <header className="dashboard-panel-header">
@@ -2420,8 +2444,10 @@ export default function Dashboard() {
                 )}
 
               </article>
+              )}
 
 
+              {comparativos.length > 0 && (
               <article className="dashboard-panel dashboard-compare-panel">
 
                 <header className="dashboard-panel-header">
@@ -2501,12 +2527,16 @@ export default function Dashboard() {
                 </div>
 
               </article>
+              )}
 
             </section>
+            )}
 
 
+            {disponible.paneles && (
             <section className="dashboard-grid">
 
+              {disponible.pedidos && (
               <article className="dashboard-panel dashboard-recent">
 
                 <header className="dashboard-panel-header">
@@ -2611,11 +2641,9 @@ export default function Dashboard() {
                           </span>
 
 
-                          <strong className="dashboard-order-total">
-                            {moneda(
-                              pedido.total
-                            )}
-                          </strong>
+                          {(usuario?.rol === "Administrador" || usuario?.permisos?.pedidos?.descontar === true) && (
+                          <strong className="dashboard-order-total">{moneda(pedido.total)}</strong>
+                          )}
 
                         </div>
 
@@ -2627,8 +2655,10 @@ export default function Dashboard() {
                 </div>
 
               </article>
+              )}
 
 
+              {disponible.pedidos && (
               <article className="dashboard-panel">
 
                 <header className="dashboard-panel-header">
@@ -2681,8 +2711,10 @@ export default function Dashboard() {
                 </div>
 
               </article>
+              )}
 
 
+              {disponible.entregas && (
               <article className="dashboard-panel">
 
                 <header className="dashboard-panel-header">
@@ -2760,8 +2792,10 @@ export default function Dashboard() {
                 </div>
 
               </article>
+              )}
 
 
+              {disponible.ventas && (
               <article className="dashboard-panel">
 
                 <header className="dashboard-panel-header">
@@ -2877,8 +2911,10 @@ export default function Dashboard() {
                 </div>
 
               </article>
+              )}
 
 
+              {disponible.cartera && (
               <article className="dashboard-panel">
 
                 <header className="dashboard-panel-header">
@@ -2987,8 +3023,10 @@ export default function Dashboard() {
                 </div>
 
               </article>
+              )}
 
 
+              {disponible.caja && (
               <article className="dashboard-panel">
 
                 <header className="dashboard-panel-header">
@@ -3081,6 +3119,7 @@ export default function Dashboard() {
                 </div>
 
 
+                {disponible.movimientosCaja && (
                 <div className="dashboard-activity-list">
 
                   {movimientosRecientes
@@ -3153,17 +3192,20 @@ export default function Dashboard() {
                   )}
 
                 </div>
+                )}
 
               </article>
+              )}
 
 
+              {disponible.catalogos && (
               <article className="dashboard-panel">
 
                 <header className="dashboard-panel-header">
 
                   <div>
                     <h3>
-                      Inventario
+                      {disponible.stock ? "Inventario" : "Catálogos"}
                     </h3>
 
                     <span>
@@ -3172,6 +3214,7 @@ export default function Dashboard() {
                   </div>
 
 
+                  {disponible.productos && (
                   <button
                     type="button"
                     onClick={() =>
@@ -3182,12 +3225,14 @@ export default function Dashboard() {
                   >
                     Ver productos
                   </button>
+                  )}
 
                 </header>
 
 
                 <div className="dashboard-inventory-list">
 
+                  {disponible.productos && (
                   <div>
                     <span>
                       Productos activos
@@ -3198,8 +3243,10 @@ export default function Dashboard() {
                         .length}
                     </strong>
                   </div>
+                  )}
 
 
+                  {disponible.stock && (
                   <div>
                     <span>
                       Stock bajo
@@ -3209,8 +3256,10 @@ export default function Dashboard() {
                       {stockBajo}
                     </strong>
                   </div>
+                  )}
 
 
+                  {disponible.categorias && (
                   <div>
                     <span>
                       Categorías
@@ -3220,8 +3269,10 @@ export default function Dashboard() {
                       {categorias.length}
                     </strong>
                   </div>
+                  )}
 
 
+                  {disponible.clientes && (
                   <div>
                     <span>
                       Clientes activos
@@ -3231,12 +3282,15 @@ export default function Dashboard() {
                       {clientesActivos}
                     </strong>
                   </div>
+                  )}
 
                 </div>
 
               </article>
+              )}
 
             </section>
+            )}
 
           </>
 

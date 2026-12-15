@@ -1,3 +1,4 @@
+import { pedidoVisible, descuentoSinPermiso } from "../../utils/pedidoVisibilidad.js";
 
 import {
   prisma, idCompatibilidad, numero, texto, fecha, resolverCompat, usuarioIdReq,
@@ -49,10 +50,10 @@ async function datosDespacho(cliente) {
   return { zona, ruta };
 }
 
-export const listarPedidos = async (_req, res) => {
+export const listarPedidos = async (req, res) => {
   try {
     const rows = await prisma.pedido.findMany({ include: includePedido, orderBy: { createdAt: "desc" } });
-    return res.json(rows.map(salidaPedido));
+    return res.json(rows.map(p => pedidoVisible(salidaPedido(p), req.usuario)));
   } catch (e) { return responderError(res, e, "No fue posible cargar los pedidos."); }
 };
 
@@ -101,38 +102,7 @@ async function prepararDatos(req, actual = null) {
     req.usuario?.permisos?.pedidos?.descontar === true;
 
   if (esEmpleado && !autorizadoParaDescontar) {
-    if (!actual) {
-      if (
-        Number.isFinite(descuento) &&
-        Math.abs(descuento) > 0.0001
-      ) {
-        throw new Error(
-          "Los usuarios empleados no tienen autorización para aplicar descuentos."
-        );
-      }
-
-      descuento = 0;
-    } else {
-      const descuentoActual =
-        numero(
-          actual.descuento
-        );
-
-      if (
-        !Number.isFinite(descuento) ||
-        Math.abs(
-          descuento -
-          descuentoActual
-        ) > 0.0001
-      ) {
-        throw new Error(
-          "Los usuarios empleados no tienen autorización para modificar descuentos."
-        );
-      }
-
-      descuento =
-        descuentoActual;
-    }
+    descuento = descuentoSinPermiso(body, actual);
   }
 
   if (!Number.isFinite(descuento) || descuento < 0 || descuento > subtotal) {
@@ -173,8 +143,8 @@ export const crearPedido = async (req, res) => {
       });
     });
     await registrarAuditoriaPostgreSQL({ req, modulo: "Pedidos", accion: "CREAR", registroId: pedido.id, codigoRegistro: pedido.codigo, descripcion: `Se creó el pedido ${pedido.codigo}.`, datosNuevos: salidaPedido(pedido) });
-    return res.status(201).json({ mensaje: "Pedido creado correctamente.", pedido: salidaPedido(pedido) });
-  } catch (e) { return responderError(res, e, "No fue posible crear el pedido."); }
+    return res.status(201).json({ mensaje: "Pedido creado correctamente.", pedido: pedidoVisible(salidaPedido(pedido), req.usuario) });
+  } catch (e) { if (e.status === 403) return res.status(403).json({ mensaje: e.message }); return responderError(res, e, "No fue posible crear el pedido."); }
 };
 
 export const actualizarPedido = async (req, res) => {
@@ -233,8 +203,8 @@ export const actualizarPedido = async (req, res) => {
       descripcion: `Se actualizó el pedido ${nuevo.codigo}. La entrega relacionada fue sincronizada automáticamente.`,
       datosAnteriores: salidaPedido(anterior), datosNuevos: salidaPedido(nuevo),
     });
-    return res.json({ mensaje: "Pedido actualizado correctamente. La entrega relacionada quedó sincronizada.", pedido: salidaPedido(nuevo) });
-  } catch (e) { return responderError(res, e, "No fue posible actualizar el pedido."); }
+    return res.json({ mensaje: "Pedido actualizado correctamente. La entrega relacionada quedó sincronizada.", pedido: pedidoVisible(salidaPedido(nuevo), req.usuario) });
+  } catch (e) { if (e.status === 403) return res.status(403).json({ mensaje: e.message }); return responderError(res, e, "No fue posible actualizar el pedido."); }
 };
 
 export const cambiarEstadoPedido = async (req, res) => {

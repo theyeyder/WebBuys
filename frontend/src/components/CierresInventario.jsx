@@ -185,6 +185,7 @@ export default function CierresInventario({
   abierto,
   onClose,
   esAdmin,
+  puedeImprimir = false,
   onMensaje,
   onError,
 }) {
@@ -476,7 +477,7 @@ export default function CierresInventario({
 
 
   async function descargarExcel(item) {
-    if (descargandoPeriodo || item?.estado !== "CERRADO") {
+    if (!puedeImprimir || descargandoPeriodo || item?.estado !== "CERRADO") {
       return;
     }
 
@@ -526,6 +527,7 @@ export default function CierresInventario({
 
 
   function imprimirCierre() {
+    if (!puedeImprimir) return;
     if (
       !cierre ||
       !Array.isArray(
@@ -768,7 +770,7 @@ export default function CierresInventario({
             className="cierre-inventario-print"
             onClick={imprimirCierre}
             disabled={
-              cargando ||
+              !puedeImprimir || cargando ||
               !cierre
             }
             title="Imprimir"
@@ -1099,7 +1101,7 @@ export default function CierresInventario({
                         type="button"
                         className="cierre-inventario-history-download"
                         onClick={() => descargarExcel(item)}
-                        disabled={Boolean(descargandoPeriodo) || item.estado !== "CERRADO"}
+                        disabled={!puedeImprimir || Boolean(descargandoPeriodo) || item.estado !== "CERRADO"}
                         aria-label={`Descargar Excel del cierre ${MESES[item.mes - 1]} de ${item.anio}`}
                         title={`Descargar Excel de ${MESES[item.mes - 1]} de ${item.anio}`}
                       >

@@ -1,86 +1,95 @@
 import { puede } from "../utils/permisos.js";
 
-function textoRuta(req) {
-  return `${req.baseUrl || ""}${req.path || ""}`.toLowerCase();
+// Las reglas describen las operaciones reales del router, no palabras en IDs.
+const crud = [
+  ["POST", "/", "crear"],
+  ["PUT", "/:id", "editar"],
+  ["DELETE", "/:id", "eliminar"],
+];
+const crudEstado = [...crud, ["PATCH", "/:id/estado", "cambiarEstado"]];
+export const REGLAS_ESCRITURA = {
+  clientes: crud,
+  categorias: crudEstado,
+  productos: crudEstado,
+  pedidos: crudEstado,
+  empleados: crudEstado,
+  rutas: crudEstado,
+  zonas_despacho: crudEstado,
+  inventario: [
+    ["POST", "/entrada", "registrarMovimientos"],
+    ["POST", "/salida", "registrarMovimientos"],
+    ["POST", "/ajuste", "registrarMovimientos"],
+    ["POST", "/cierres/:anio/:mes/cerrar", "cambiarEstado"],
+  ],
+  entregas: [
+    ["PUT", "/:id/preparacion", "editar"],
+    ["PATCH", "/:id/metodo-pago", "registrarMovimientos"],
+    ["PATCH", "/:id/reabrir-preparacion", "cambiarEstado"],
+    ["PATCH", "/:id/confirmar", "editar"],
+    ["PATCH", "/:id/estado", "cambiarEstado"],
+    ["PATCH", "/:id/revertir", "anular"],
+  ],
+  facturacion: [...crud,
+    ["PATCH", "/:id/anular", "anular"],
+    ["PATCH", "/:id/revertir", "anular"],
+  ],
+  caja: [
+    ["POST", "/movimientos", "registrarMovimientos"],
+    ["POST", "/abrir", "cambiarEstado"],
+    ["POST", "/cerrar", "cambiarEstado"],
+    ["POST", "/historial/:id/revertir", "anular"],
+  ],
+  cartera: [
+    ["PUT", "/:id", "editar"],
+    ["POST", "/:id/pagos", "registrarMovimientos"],
+    ["POST", "/:id/pagos/:pagoId/revertir", "anular"],
+  ],
+  usuarios: [
+    ["POST", "/", "crear"],
+    ["PUT", "/:id", "editar"],
+    ["PATCH", "/:id/reset-password", "editar"],
+    ["PATCH", "/:id/cambiar-password", "editar"],
+    ["PATCH", "/:id/estado", "cambiarEstado"],
+  ],
+  empresa: [
+    ["PUT", "/", "editar"],
+    ["POST", "/logo", "crear"],
+    ["DELETE", "/logo", "eliminar"],
+  ],
+  preferencias: [["PUT", "/", "editar"]],
+  numeracion: [],
+  auditoria: [],
+  dashboard: [],
+};
+
+function patronRuta(ruta) {
+  if (ruta === "/") return /^\/$/;
+  const partes = ruta.split("/").map((s) => s.startsWith(":")
+    ? "[^/]+"
+    : s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp("^" + partes.join("/") + "/?$", "i");
 }
 
-function accionDesdePeticion(req, modulo) {
-  const metodo = String(req.method || "GET").toUpperCase();
-  const ruta = textoRuta(req);
-
-  if (metodo === "GET" || metodo === "HEAD" || metodo === "OPTIONS") {
-    return null;
-  }
-
-  if (metodo === "DELETE") {
-    return "eliminar";
-  }
-
-  if (
-    ruta.includes("anular") ||
-    ruta.includes("revertir") ||
-    ruta.includes("reversion")
-  ) {
-    return "anular";
-  }
-
-  if (
-    ruta.includes("movimiento") ||
-    ruta.includes("entrada") ||
-    ruta.includes("salida") ||
-    ruta.includes("ajuste") ||
-    ruta.includes("pago")
-  ) {
-    return "registrarMovimientos";
-  }
-
-  if (
-    ruta.includes("estado") ||
-    ruta.includes("bloquear") ||
-    ruta.includes("desbloquear") ||
-    ruta.includes("cerrar") ||
-    ruta.includes("abrir")
-  ) {
-    return "cambiarEstado";
-  }
-
-  if (metodo === "POST") {
-    return "crear";
-  }
-
-  if (metodo === "PUT" || metodo === "PATCH") {
-    return "editar";
-  }
-
-  return modulo ? "editar" : null;
-}
+const reglas = new Map(Object.entries(REGLAS_ESCRITURA).map(([modulo, filas]) => [
+  modulo, filas.map(([metodo, ruta, accion]) => ({ metodo, patron: patronRuta(ruta), accion }))
+]));
 
 export function controlarAccesoModulo(modulo) {
   return (req, res, next) => {
-    if (req.usuario?.rol === "Administrador") {
-      return next();
+    if (!req.usuario) return res.status(401).json({ mensaje: "No autenticado." });
+    if (req.usuario.rol === "Administrador") return next();
+    const metodo = String(req.method || "").toUpperCase();
+    if (metodo === "OPTIONS") return next();
+    const accion = metodo === "GET" || metodo === "HEAD"
+      ? "ver"
+      : reglas.get(modulo)?.find((r) => r.metodo === metodo && r.patron.test(req.path || ""))?.accion;
+    if (!accion || !puede(req.usuario, modulo, accion)) {
+      return res.status(403).json({ mensaje: "No tienes permiso para realizar esta accion.", modulo, accion: accion || "noAutorizada" });
     }
-
-    const accion = accionDesdePeticion(req, modulo);
-
-    /*
-      En esta primera capa de Fase 3, los GET continúan disponibles
-      para usuarios autenticados porque varios módulos consumen datos
-      auxiliares de otros módulos (clientes, productos, empleados, etc.).
-      Las modificaciones sí quedan protegidas por permiso real.
-    */
-    if (!accion) {
-      return next();
+    if ((metodo === "GET" || metodo === "HEAD") && modulo === "inventario" &&
+        /^\/cierres\/[^/]+\/[^/]+\/excel\/?$/i.test(req.path || "") && !puede(req.usuario, modulo, "imprimir")) {
+      return res.status(403).json({ mensaje: "No tienes permiso para exportar inventario.", modulo, accion: "imprimir" });
     }
-
-    if (!puede(req.usuario, modulo, accion)) {
-      return res.status(403).json({
-        mensaje: "No tienes permiso para realizar esta acción.",
-        modulo,
-        accion,
-      });
-    }
-
     return next();
   };
 }

@@ -9,8 +9,8 @@ import useAutoRefresh
   from "../hooks/useAutoRefresh.js";
 
 import { useAuth } from "../context/AuthContext.jsx";
-import { obtenerConfiguracion } from "../services/configuracion.service.js";
-import { obtenerEntrega } from "../services/entrega.service.js";
+import { obtenerEmpresaCartera, obtenerEntregaCartera } from "../services/auxiliares.service.js";
+
 import { imprimirEntrega } from "../utils/entrega.impresion.js";
 import {
   abrirVentanaCartera,
@@ -1426,7 +1426,7 @@ export default function Cartera() {
   const pagoEnCursoRef = useRef(false);
 
   useEffect(() => {
-    obtenerConfiguracion()
+    obtenerEmpresaCartera()
       .then((respuesta) => setEmpresa(respuesta?.configuracion || respuesta || null))
       .catch(() => setEmpresa(null));
   }, []);
@@ -1761,7 +1761,7 @@ export default function Cartera() {
     try {
       // GET /entregas/:id devuelve la entrega completa con items, pesoReal,
       // precioUnitario, metodoPago, descuentos y totales definitivos.
-      const entrega = await obtenerEntrega(entregaId);
+      const entrega = await obtenerEntregaCartera(cuenta._id || cuenta.id);
 
       // Evitar imprimir una referencia resumida o una entrega equivocada.
       if (!entrega ||

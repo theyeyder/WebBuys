@@ -6,6 +6,11 @@ import {
 } from "../../services/informes/informeDatos.service.js";
 
 import { puede } from "../../utils/permisos.js";
+import { autorizadoInforme, catalogoInformes, normalizarTipo, normalizarFormato, TIPOS_API, FORMATOS, periodoValido } from "../../utils/informePermisos.js";
+
+function sinPermiso(res) {
+  return res.status(403).json({ mensaje: "No tienes permiso para consultar o exportar este informe." });
+}
 
 import {
   generarInformeHtml,
@@ -27,6 +32,7 @@ import {
 export const obtenerEstadoInformes =
   async (req, res) => {
 
+    res.set("Cache-Control", "no-store");
     return res.json({
       modulo:
         "Informes",
@@ -34,27 +40,9 @@ export const obtenerEstadoInformes =
       estado:
         "OK",
 
-      tipos: [
-        "resumen",
-        "ventas",
-        "facturas",
-        "pedidos",
-        "entregas",
-        "inventario",
-        "productos",
-        "clientes",
-        "caja",
-        "cartera",
-        "rutas-zonas",
-        "repartidores",
-      ],
-
-      formatos: [
-        "json",
-        "html",
-        "pdf",
-        "xlsx",
-      ],
+      tipos: catalogoInformes(req.usuario, puede),
+      formatos: FORMATOS,
+      exportables: catalogoInformes(req.usuario, puede).filter(tipo => autorizadoInforme(req.usuario, tipo, "pdf", puede)),
     });
 
   };
@@ -64,7 +52,9 @@ export const obtenerEstadoInformes =
    OPCIONES DE REPARTIDORES PARA EL FILTRO
 ========================================================= */
 
-export const listarOpcionesRepartidores = async (_req, res) => {
+export const listarOpcionesRepartidores = async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!autorizadoInforme(req.usuario, "repartidores", "json", puede)) return sinPermiso(res);
   try {
     return res.json(await obtenerOpcionesRepartidoresInforme());
   } catch (error) {
@@ -78,9 +68,8 @@ export const listarOpcionesRepartidores = async (_req, res) => {
 
 /* Opciones de caja: solo usuarios con acceso a Caja. */
 export const listarOpcionesCajas = async (req, res) => {
-  if (!puede(req.usuario, "caja", "ver")) {
-    return res.status(403).json({ mensaje: "No tienes permiso para consultar Caja." });
-  }
+  res.set("Cache-Control", "no-store");
+  if (!autorizadoInforme(req.usuario, "caja", "json", puede)) return sinPermiso(res);
   try {
     return res.json(await obtenerOpcionesCajasInforme());
   } catch (error) {
@@ -226,23 +215,13 @@ export const generarInforme =
 
     try {
 
-      const tipo =
-        String(
-          req.params.tipo ||
-          ""
-        )
-          .trim()
-          .toLowerCase();
-
-
-      const formato =
-        String(
-          req.query.formato ||
-          "json"
-        )
-          .trim()
-          .toLowerCase();
-
+      res.set("Cache-Control", "no-store");
+      const tipo = normalizarTipo(req.params.tipo);
+      const formato = normalizarFormato(req.query.formato);
+      if (!TIPOS_API.includes(tipo) || !FORMATOS.includes(formato)) {
+        return res.status(400).json({ mensaje: "Tipo o formato de informe no valido." });
+      }
+      if (!autorizadoInforme(req.usuario, tipo, formato, puede)) return sinPermiso(res);
 
       const desde =
         String(
@@ -260,25 +239,8 @@ export const generarInforme =
           .trim();
 
 
-      if (
-        !desde ||
-        !hasta
-      ) {
-
-        return res
-          .status(400)
-          .json({
-            mensaje:
-              "Debe indicar las fechas desde y hasta.",
-          });
-
-      }
-
-
-      /* Los informes financieros respetan los permisos de lectura. */
-      if ((tipo === "caja" || tipo === "cartera") &&
-          !puede(req.usuario, tipo, "ver")) {
-        return res.status(403).json({ mensaje: `No tienes permiso para consultar ${tipo}.` });
+      if (!periodoValido(desde, hasta)) {
+        return res.status(400).json({ mensaje: "Debe indicar un periodo valido (YYYY-MM-DD)." });
       }
 
       /* =========================================
@@ -491,7 +453,7 @@ export const generarInforme =
         .status(500)
         .json({
           mensaje:
-            error.message,
+            "No fue posible generar el informe.",
         });
 
     }

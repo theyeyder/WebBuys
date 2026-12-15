@@ -52,8 +52,8 @@ function escaparHTML(valor) {
    IMPRIMIR FACTURA
 ========================================= */
 
-async function obtenerLogoEmpresa() {
-  const { data } = await api.get("/facturas/logo-empresa");
+async function obtenerLogoEmpresa(ruta) {
+  const { data } = await api.get(ruta);
   const logo = data?.logo;
   if (logo == null || logo === "") return "";
 
@@ -67,7 +67,8 @@ async function obtenerLogoEmpresa() {
 
 export async function imprimirFactura(
   factura,
-  ventanaExistente = null
+  ventanaExistente = null,
+  rutaLogo = "/facturas/logo-empresa"
 ) {
   if (!factura) return;
 
@@ -97,7 +98,7 @@ export async function imprimirFactura(
 
   let logoEmpresa = "";
   try {
-    logoEmpresa = await obtenerLogoEmpresa();
+    logoEmpresa = await obtenerLogoEmpresa(rutaLogo);
   } catch (error) {
     console.warn("No se pudo consultar el logo de la empresa:", error);
     if (ventanaImpresion.closed) return;

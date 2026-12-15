@@ -20,9 +20,7 @@ import Toast
 
 import { useAuth } from "../context/AuthContext.jsx";
 
-import {
-  listarEmpleadosPedidos,
-} from "../services/empleado.service.js";
+import { listarPersonalEntrega as listarEmpleadosPedidos } from "../services/auxiliares.service.js";
 
 import {
   listarEntregas,

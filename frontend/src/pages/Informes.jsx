@@ -8,6 +8,8 @@ import {
 
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import { tienePermisoUsuario } from "../utils/permisosUsuario.js";
+import { autorizadoInforme } from "../utils/informePermisos.js";
 import ReporteUsuarios from "./ReporteUsuarios.jsx";
 import AppLayout from "../layouts/AppLayout.jsx";
 import ModulosMenu from "../components/ModulosMenu.jsx";
@@ -701,6 +703,20 @@ function WebBuysCalendario({
 
 export default function Informes() {
   const { usuario: usuarioSesion } = useAuth();
+  const opciones = TIPOS_INFORME.filter(opcion => opcion.valor === "usuarios"
+    ? usuarioSesion?.rol === "Administrador"
+    : autorizadoInforme(usuarioSesion, opcion.valor, "json", tienePermisoUsuario));
+  if (!opciones.length) return (
+    <AppLayout title="Informes"><section className="informes-page"><ModulosMenu />
+      <div className="informes-empty">No tienes informes autorizados.</div>
+    </section></AppLayout>
+  );
+  const clave = JSON.stringify([usuarioSesion?._id, usuarioSesion?.id, usuarioSesion?.usuario,
+    usuarioSesion?.rol, opciones.map(o => [o.valor, autorizadoInforme(usuarioSesion, o.valor, "pdf", tienePermisoUsuario)])]);
+  return <InformesContenido key={clave} usuarioSesion={usuarioSesion} opciones={opciones} />;
+}
+
+function InformesContenido({ usuarioSesion, opciones }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const esAdministrador = usuarioSesion?.rol === "Administrador";
   const reporteUsuariosRef = useRef(null);
@@ -731,7 +747,7 @@ export default function Informes() {
     tipo,
     setTipo,
   ] =
-    useState(() => searchParams.get("tipo") === "usuarios" ? "usuarios" : "resumen");
+    useState(() => searchParams.get("tipo") === "usuarios" && esAdministrador ? "usuarios" : opciones[0].valor);
 
 
   /* =========================================================
@@ -758,23 +774,25 @@ export default function Informes() {
 
 
   const [
-    datos,
+    datosConsultados,
     setDatos,
   ] =
     useState(null);
+  const datos = datosConsultados?.tipo === tipo ? datosConsultados.resultado : null;
+  const puedeExportar = autorizadoInforme(usuarioSesion, tipo, "pdf", tienePermisoUsuario);
 
   useEffect(() => {
     if (!usuarioSesion) return;
     if (searchParams.get("tipo") === "usuarios" && esAdministrador) {
       setTipo("usuarios");
     } else {
-      setTipo((actual) => actual === "usuarios" ? "resumen" : actual);
+      setTipo((actual) => actual === "usuarios" ? opciones[0].valor : actual);
     }
   }, [searchParams, usuarioSesion, esAdministrador]);
 
   useEffect(() => {
     if (tipo === "usuarios" && usuarioSesion && !esAdministrador) {
-      setTipo("resumen");
+      setTipo(opciones[0].valor);
       setSearchParams({}, { replace: true });
     }
   }, [tipo, usuarioSesion, esAdministrador, setSearchParams]);
@@ -812,7 +830,7 @@ export default function Informes() {
     useState("");
 
   useEffect(() => {
-    if (tipo !== "repartidores") return undefined;
+    if (tipo !== "repartidores" || !autorizadoInforme(usuarioSesion, tipo, "json", tienePermisoUsuario)) return undefined;
 
     let activo = true;
     setCargandoRepartidores(true);
@@ -833,7 +851,7 @@ export default function Informes() {
 
 
   useEffect(() => {
-    if (tipo !== "caja") return undefined;
+    if (tipo !== "caja" || !autorizadoInforme(usuarioSesion, tipo, "json", tienePermisoUsuario)) return undefined;
     let activo = true;
     setCargandoCajas(true);
     obtenerOpcionesCajasInforme()
@@ -907,6 +925,8 @@ export default function Informes() {
 
 
   async function verInforme() {
+    if (!autorizadoInforme(usuarioSesion, tipo, "json", tienePermisoUsuario)) return;
+    setDatos(null);
 
     if (
       !validarPeriodo()
@@ -933,9 +953,7 @@ export default function Informes() {
         });
 
 
-      setDatos(
-        resultado
-      );
+      setDatos({ tipo, resultado });
 
     } catch (err) {
 
@@ -959,6 +977,7 @@ export default function Informes() {
 
 
   async function exportarInforme(formato) {
+    if (!autorizadoInforme(usuarioSesion, tipo, formato === "imprimir" ? "html" : formato, tienePermisoUsuario)) return;
     if (!validarPeriodo()) {
       return;
     }
@@ -1306,6 +1325,7 @@ export default function Informes() {
                 <div className="informes-select-shell">
                   <select
                     value={tipo}
+                    disabled={cargando || Boolean(exportando)}
                     onChange={(event) => {
                       const siguienteTipo = event.target.value;
                       setTipo(siguienteTipo);
@@ -1319,7 +1339,7 @@ export default function Informes() {
                       setEstadoReporteUsuarios({ cargando: false, disponible: false, exportando: false, error: "" });
                     }}
                   >
-                    {TIPOS_INFORME.filter((opcion) => !opcion.soloAdministrador || esAdministrador).map((opcion) => (
+                    {opciones.map((opcion) => (
                       <option
                         key={opcion.valor}
                         value={opcion.valor}
@@ -1481,7 +1501,7 @@ export default function Informes() {
               <div className="informes-export-group">
 
                 <span className="informes-export-label">
-                  Exportar informe
+                  {puedeExportar ? "Exportar informe" : "Exportacion no autorizada"}
                 </span>
 
 
@@ -1491,7 +1511,7 @@ export default function Informes() {
                     type="button"
                     className="informes-formato-btn informes-formato-pdf"
                     onClick={() => exportarInforme("imprimir")}
-                    disabled={Boolean(exportando)}
+                    disabled={!puedeExportar || Boolean(exportando)}
                     title="Elegir orientación y papel desde el navegador"
                   >
                     <span className="informes-formato-extension">PDF</span>
@@ -1508,7 +1528,7 @@ export default function Informes() {
                     onClick={() =>
                       exportarInforme("pdf")
                     }
-                    disabled={Boolean(exportando)}
+                    disabled={!puedeExportar || Boolean(exportando)}
                   >
                     <span className="informes-formato-extension">
                       PDF
@@ -1532,7 +1552,7 @@ export default function Informes() {
                     onClick={() =>
                       exportarInforme("xlsx")
                     }
-                    disabled={Boolean(exportando)}
+                    disabled={!puedeExportar || Boolean(exportando)}
                   >
                     <span className="informes-formato-extension">
                       XLSX
@@ -1556,7 +1576,7 @@ export default function Informes() {
                     onClick={() =>
                       exportarInforme("html")
                     }
-                    disabled={Boolean(exportando)}
+                    disabled={!puedeExportar || Boolean(exportando)}
                   >
                     <span className="informes-formato-extension">
                       HTML

@@ -47,6 +47,7 @@ import carteraRoutes from "./routes/cartera.routes.js";
 import informeRoutes from "./routes/informe.routes.js";
 
 import notificacionesRoutes from "./routes/notificaciones.routes.js";
+import auxiliaresRoutes from "./routes/auxiliares.routes.js";
 
 import { proteger } from "./middlewares/auth.middleware.js";
 
@@ -324,5 +325,7 @@ app.use(
   informeRoutes
 );
 
+
+app.use("/api/auxiliares", proteger, auxiliaresRoutes);
 
 export default app;

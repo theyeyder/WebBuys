@@ -5,6 +5,8 @@ import {
   salidaCliente, salidaEmpleado, salidaProducto
 } from "./_transactional.js";
 
+import { esRevertida, creditoPagado, esEntregaFacturable } from "../../services/facturacionElegibilidad.service.js";
+
 const includeFactura = {
   pedido: true, entrega: true, cliente: true, empleado: true, repartidor: true, empacador: true, creadoPor: true,
   items: { include: { producto: true }, orderBy: { orden: "asc" } },
@@ -40,7 +42,7 @@ function salidaFactura(f) {
 }
 
 const ordenFacturas = [{ createdAt: "desc" }, { consecutivo: "desc" }];
-const esRevertida = (f) => f.estado === "Anulada" && Boolean(f.fechaReversion);
+
 function fallo(status, mensaje) { const error = new Error(mensaje); error.status = status; throw error; }
 function errorFactura(res, e, mensaje) {
   if (e.status) return res.status(e.status).json({ mensaje: e.message });
@@ -99,30 +101,7 @@ async function auditarCorreccionTx(tx, req, uid, anterior, nueva) {
 const carteraFacturableInclude = {
   include: { pagos: { where: { estado: "Activo" }, include: { movimientoCaja: true } } },
 };
-const centavos = (v) => v == null ? NaN : Math.round(numero(v) * 100);
-function creditoPagado(e) {
-  const c = e.cartera;
-  const total = centavos(e.total);
-  if (!c || c.estado !== "Pagada" || c.metodoPagoOriginal !== "Crédito" ||
-      c.entregaId !== e.id || c.pedidoId !== e.pedidoId || c.clienteId !== e.clienteId ||
-      !Number.isSafeInteger(total) || total <= 0 || centavos(c.valorOriginal) !== total ||
-      centavos(c.totalAbonado) !== total || centavos(c.saldoPendiente) !== 0 || !c.pagos?.length) return false;
-  let suma = 0;
-  const ids = new Set();
-  for (const p of c.pagos) {
-    const m = p.movimientoCaja;
-    const valor = centavos(p.valor);
-    if (p.estado !== "Activo" || p.carteraId !== c.id || p.entregaId !== e.id || p.pedidoId !== e.pedidoId ||
-        !Number.isSafeInteger(valor) || valor <= 0 || !["Efectivo", "Transferencia"].includes(p.metodoPago) ||
-        !m || m.id !== p.movimientoCajaId || ids.has(m.id) || m.estado !== "Activo" || m.tipo !== "Ingreso" ||
-        m.origen !== "Cartera" || m.carteraId !== c.id || m.cajaId !== p.cajaId ||
-        m.pedidoId !== e.pedidoId || m.entregaId !== e.id || m.metodoPago !== p.metodoPago ||
-        centavos(m.valor) !== valor || m.afectaEfectivo !== (p.metodoPago === "Efectivo")) return false;
-    ids.add(m.id);
-    suma += valor;
-  }
-  return Number.isSafeInteger(suma) && suma === total;
-}
+
 
 async function listar(_req, res) {
   try {
@@ -144,11 +123,7 @@ async function listarDisponibles(_req, res) {
       },
       orderBy: [{ fechaEntregaReal: "desc" }, { updatedAt: "desc" }],
     });
-    const disponibles = entregas.filter((e) => {
-      const historial = e.pedido?.facturas || [];
-      const ultima = historial[0];
-      return (e.metodoPago !== "Crédito" || creditoPagado(e)) && historial.every(esRevertida) && (!ultima?.entregaId || ultima.entregaId === e.id);
-    });
+    const disponibles = entregas.filter(esEntregaFacturable);
     return res.json(disponibles.map((e) => ({
       _id: idCompatibilidad(e), id: idCompatibilidad(e), postgresId: e.id, pedidoCodigo: e.pedidoCodigo,
       estado: e.estado, metodoPago: e.metodoPago, total: numero(e.total), clienteNombre: e.clienteNombre,

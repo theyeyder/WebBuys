@@ -1,3 +1,4 @@
+import { useAuth } from "../context/AuthContext.jsx";
 import {
   Component,
   useEffect,
@@ -27,7 +28,7 @@ import {
   imprimirFactura,
 } from "../utils/facturaImpresion.js";
 
-import { obtenerEntrega } from "../services/entrega.service.js";
+import { obtenerVistaPreviaFacturacion } from "../services/auxiliares.service.js";
 import "../styles/facturacion.css";
 
 
@@ -371,6 +372,8 @@ class CalendarioFactura extends Component {
 }
 
 export default function Facturacion() {
+  const { usuario } = useAuth();
+  const puedeImprimirFactura = usuario?.rol === "Administrador" || usuario?.permisos?.facturacion?.imprimir === true;
   const [vista, setVista] = useState("facturas");
   const [busquedaFactura, setBusquedaFactura] = useState("");
   const [estadoFactura, setEstadoFactura] = useState("");
@@ -872,7 +875,7 @@ export default function Facturacion() {
     setDetalleEntrega(null);
     setErrorDetalle("");
     if (entregaIdActual) {
-      obtenerEntrega(entregaIdActual).then(data => {
+      obtenerVistaPreviaFacturacion(entregaIdActual).then(data => {
         if (!data || data._id !== entregaIdActual) throw new Error("Detalle de entrega no disponible");
         if (vigente) setDetalleEntrega(data);
       }).catch(() => {
@@ -2304,7 +2307,7 @@ export default function Facturacion() {
             <div className="facturacion-ficha-meta"><span>Pedido: <b>{pedidoDeFactura(facturaSeleccionada)}</b></span><span>Fecha: <b>{fechaColombia(facturaSeleccionada.createdAt)}</b></span><span>Documento: <b>{facturaSeleccionada.clienteDocumento || facturaSeleccionada.cliente?.documento || "-"}</b></span><span>Pago: <b>{facturaSeleccionada.metodoPago || "-"}</b></span></div>
             <div className="facturacion-ficha-acciones">
               <button type="button" className="facturacion-consulta-btn" aria-expanded={mostrarDetalle} onClick={() => setMostrarDetalle(v => !v)}>{mostrarDetalle ? "Ocultar detalle" : "Ver factura"}</button>
-              <button type="button" className="facturacion-consulta-btn" onClick={() => imprimirFactura(facturaSeleccionada)}>🖨️ Imprimir / guardar PDF</button>
+              {puedeImprimirFactura && <button type="button" className="facturacion-consulta-btn" onClick={() => imprimirFactura(facturaSeleccionada)}>🖨️ Imprimir / guardar PDF</button>}
               {facturaSeleccionada.estado !== "Anulada" ? <button type="button" className="facturacion-consulta-btn facturacion-consulta-peligro" disabled={procesandoFactura !== null} onClick={() => manejarAnularFactura(facturaSeleccionada)}>🚫 Anular factura</button> : !facturaSeleccionada.fechaReversion ? <button type="button" className="facturacion-consulta-btn" disabled={procesandoFactura !== null} onClick={() => manejarRevertirFactura(facturaSeleccionada)}>↩️ Revertir anulación</button> : <span className="facturacion-revertida">✔️ Anulación revertida · la última factura se puede corregir</span>}
             </div>
             {facturaSeleccionada.estado === "Anulada" && <div className="facturacion-motivo"><strong>Motivo de anulación:</strong> {facturaSeleccionada.motivoAnulacion || "No registrado"}{facturaSeleccionada.fechaAnulacion && <span> · {fechaColombia(facturaSeleccionada.fechaAnulacion)}</span>}{facturaSeleccionada.fechaReversion && <span> · Revertida: {fechaColombia(facturaSeleccionada.fechaReversion)}</span>}</div>}

@@ -334,6 +334,7 @@ export default function Inventario() {
   const esAdmin =
     usuario?.rol ===
     "Administrador";
+  const puedeImprimirInventario = esAdmin || usuario?.permisos?.inventario?.imprimir === true;
 
 
   const [
@@ -1513,6 +1514,7 @@ export default function Inventario() {
 
 
   function imprimirInventarioGeneral() {
+    if (!puedeImprimirInventario) return;
 
     if (!inventario.length) {
       setError(
@@ -1699,6 +1701,7 @@ export default function Inventario() {
   function imprimirInventarioIndividual(
     fila
   ) {
+    if (!puedeImprimirInventario) return;
 
     if (!fila) {
       setError(
@@ -1984,7 +1987,7 @@ export default function Inventario() {
               imprimirInventarioGeneral
             }
             disabled={
-              cargando ||
+              !puedeImprimirInventario || cargando ||
               inventario.length === 0
             }
           >
@@ -2487,6 +2490,7 @@ export default function Inventario() {
                                   )
                               }
                               title="Imprimir"
+                              disabled={!puedeImprimirInventario}
                               aria-label={`Imprimir inventario de ${
                                 fila.producto ||
                                 fila.nombre ||
@@ -2540,6 +2544,7 @@ export default function Inventario() {
           setMostrarCierres(false)
         }
         esAdmin={esAdmin}
+        puedeImprimir={puedeImprimirInventario}
         onMensaje={setMensaje}
         onError={setError}
       />
