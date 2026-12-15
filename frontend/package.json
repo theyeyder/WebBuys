@@ -10,14 +10,14 @@
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
-    "axios": "latest",
+    "axios": "1.22.0",
     "framer-motion": "latest",
     "lucide-react": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "react-router-dom": "latest"
+    "react-router-dom": "7.18.7"
   },
   "devDependencies": {
-    "vite": "latest"
+    "vite": "8.4.4"
   }
 }
