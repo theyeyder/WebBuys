@@ -277,3 +277,67 @@
   #root :is([class$="-title-actions"], [class$="-header-actions"], [class$="-topbar-actions"]) [data-tooltip]::before,
   #root .user-footer-logout::after { content: none; }
 }
+
+/* V13 - espacio de trabajo fluido. Solo pantalla; no afecta impresion.
+   Se eliminan topes de los paneles principales, no de modales ni calendarios. */
+@media screen {
+  #root { --wb-work-gutter: 8px; }
+  #root :is(.inventario-content, .caja-content, .empleados-content,
+      .entregas-content, .clientes-main-form, .productos-main-form,
+      .productos-main-list, .categorias-main-form, .categorias-main-list,
+      .usuarios-work-panel, .zonas-work-panel, .rutas-main-form) {
+    width: calc(100% - 2 * var(--wb-work-gutter));
+    max-width: none;
+    min-width: 0;
+    margin-inline: auto;
+  }
+  #root :is(.auditoria-panel, .numeracion-panel, .preferencias-panel,
+      .empresa-content .empresa-module, .configuracion-module, .rpu-container) {
+    width: 100%; max-width: none; min-width: 0;
+  }
+  #root .clientes-module { width: 100%; max-width: none; }
+  #root :is(.dashboard-content, .facturacion-content, .cartera-content,
+      .auditoria-content, .numeracion-content, .preferencias-content,
+      .informes-content, .empresa-content, .configuracion-content, .rpu-container,
+      .pedidos-card, .pedidos-quick-filters) {
+    min-width: 0;
+    padding-inline: var(--wb-work-gutter);
+  }
+  /* Las tablas mantienen su desplazamiento propio; no se recortan columnas. */
+  #root .inventario-panel { min-width: 0; }
+  #root .inventario-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; }
+}
+@media screen and (min-width: 1024px) {
+  #root { --wb-work-gutter: 6px; }
+  #root :is(.inventario-content, .caja-content, .empleados-content,
+      .entregas-content, .clientes-main-form, .productos-main-form,
+      .categorias-main-form, .usuarios-work-panel, .zonas-work-panel,
+      .rutas-main-form) { margin-top: 8px; }
+  #root :is(.dashboard-content, .facturacion-content, .cartera-content,
+      .auditoria-content, .numeracion-content, .preferencias-content,
+      .informes-content, .pedidos-card, .pedidos-quick-filters) { padding-top: 8px; }
+  #root .wb-cfg-contenido .empresa-content { padding-top: 8px; }
+  #root :is(.inventario-content, .caja-content, .empleados-content,
+      .entregas-content, .facturacion-content, .cartera-content,
+      .informes-content, .dashboard-metrics, .inventario-summary-grid,
+      .caja-summary-grid, .empleados-summary-grid, .cartera-summary-grid,
+      .facturacion-indicadores, .informes-indicadores) { gap: 8px; }
+  /* Compactar indicadores sin alturas fijas ni reducir la legibilidad. */
+  #root :is(.inventario-summary-card, .empleados-summary-card,
+      .cartera-summary-card, .caja-summary-card, .dashboard-metric,
+      .facturacion-indicadores > div) {
+    min-height: 72px;
+    padding: 9px 12px;
+    gap: 4px;
+  }
+  #root .inventario-reposition-alert { padding: 6px 10px; }
+  #root .inventario-toolbar { padding: 7px 8px; gap: 8px; }
+  #root .inventario-toolbar :is(input, select) { height: 34px; }
+  #root .inventario-table { min-width: 1280px; }
+  #root .inventario-table th { height: 34px; padding: 0 6px; font-size: 10px; }
+  #root .inventario-table td { padding: 5px 6px; font-size: 12px; }
+  #root .inventario-product-cell strong, #root .inventario-available { font-size: 12px; }
+  #root .inventario-product-cell small { font-size: 10px; }
+  #root .inventario-actions button { font-size: 10px; }
+  /* Los controles, cabeceras fijas y modales conservan sus reglas existentes. */
+}

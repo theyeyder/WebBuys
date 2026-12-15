@@ -4,6 +4,21 @@ import {
   notificarCambioDatos,
 } from "../utils/dataSync.js";
 
+// HashRouter: la ruta de React no se envia al servidor de hosting.
+// Mantener el reinicio de la aplicacion al cerrar o expirar una sesion.
+export function redirigirAlLogin() {
+  const mismaPagina = window.location.pathname === "/" &&
+    window.location.search === "";
+
+  // Evitar un ciclo de recargas si una peticion falla en la pantalla de login.
+  if (mismaPagina && window.location.hash === "#/login") return;
+
+  window.location.replace("/#/login");
+  // Un cambio de fragmento no recarga el documento por si solo.
+  // Reiniciar tambien el estado de React y los datos en memoria.
+  if (mismaPagina) window.location.reload();
+}
+
 const api = axios.create({
   baseURL:
     import.meta.env.VITE_API_URL ||
@@ -66,7 +81,7 @@ api.interceptors.response.use(
       localStorage.removeItem("token");
       localStorage.removeItem("user");
 
-      window.location.href = "/login";
+      redirigirAlLogin();
     }
 
     return Promise.reject(error);

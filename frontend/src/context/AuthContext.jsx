@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 
-import api from "../services/api.js";
+import api, { redirigirAlLogin } from "../services/api.js";
 import {
   tienePermisoUsuario,
   puedeVerModulo,
@@ -75,7 +75,7 @@ export function AuthProvider({ children }) {
     localStorage.removeItem("user");
     localStorage.removeItem("webbuys_user");
 
-    window.location.href = "/login";
+    redirigirAlLogin();
   }
 
   const value = useMemo(
