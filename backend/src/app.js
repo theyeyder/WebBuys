@@ -60,8 +60,81 @@ const app = express();
    MIDDLEWARES
 ========================================= */
 
+/* =========================================
+   POLITICA DE SEGURIDAD CORS
+========================================= */
+
+const corsProduccion = process.env.NODE_ENV === "production";
+
+const origenesCors = new Set(
+  corsProduccion
+    ? []
+    : [
+        "http://localhost:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5173",
+        "http://127.0.0.1:5174",
+      ]
+);
+
+const origenesConfigurados = String(
+  process.env.CORS_ALLOWED_ORIGINS || ""
+)
+  .split(",")
+  .map((origen) => origen.trim())
+  .filter(Boolean);
+
+for (const origen of origenesConfigurados) {
+  let url;
+
+  try {
+    url = new URL(origen);
+  } catch {
+    throw new Error("Origen CORS invalido.");
+  }
+
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.origin !== origen ||
+    (corsProduccion && url.protocol !== "https:")
+  ) {
+    throw new Error("Origen CORS no permitido.");
+  }
+
+  origenesCors.add(origen);
+}
+
+if (corsProduccion && origenesCors.size === 0) {
+  throw new Error(
+    "CORS_ALLOWED_ORIGINS es obligatorio en produccion."
+  );
+}
+
+app.use((req, res, next) => {
+  const origen = req.headers.origin;
+
+  res.vary("Origin");
+
+  if (origen !== undefined && !origenesCors.has(origen)) {
+    return res.status(403).json({
+      mensaje: "Origen no autorizado.",
+    });
+  }
+
+  next();
+});
+
 app.use(
-  cors()
+  cors({
+    origin: (origen, callback) => {
+      callback(
+        null,
+        Boolean(origen && origenesCors.has(origen))
+      );
+    },
+    credentials: false,
+    optionsSuccessStatus: 204,
+  })
 );
 
 app.use(

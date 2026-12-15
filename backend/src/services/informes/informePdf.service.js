@@ -1,6 +1,31 @@
 import pdfmake from "pdfmake";
 
 /* =========================================================
+   POLITICAS DE SEGURIDAD PDFMAKE
+========================================================= */
+
+// Los informes utilizan fuentes Helvetica incorporadas.
+// Los logos se reciben como imagenes Base64.
+// No se permiten descargas externas ni otras rutas locales.
+
+const FUENTES_PDF_PERMITIDAS = new Set([
+  "Helvetica",
+  "Helvetica-Bold",
+  "Helvetica-Oblique",
+  "Helvetica-BoldOblique",
+]);
+
+pdfmake.setUrlAccessPolicy(() => false);
+
+pdfmake.setLocalAccessPolicy(
+  (recurso) =>
+    typeof recurso === "string" &&
+    FUENTES_PDF_PERMITIDAS.has(recurso)
+);
+
+
+
+/* =========================================================
    FUENTES PDF
 ========================================================= */
 
