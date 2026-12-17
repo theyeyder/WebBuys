@@ -4839,3 +4839,94 @@
 .pedidos-modal-movable > .pedidos-modal-header { cursor: default; }
 }
 
+/* PEDIDOS V13 - Control de cantidad visible en escritorio y movil */
+.pedidos-product-builder .pedidos-cantidad-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: #465b53;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.pedidos-product-builder .pedidos-cantidad-control {
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr) 35px;
+  gap: 5px;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.pedidos-product-builder .pedidos-cantidad-control input {
+  width: 100%;
+  min-width: 0;
+  padding: 0 3px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.pedidos-product-builder .pedidos-cantidad-control input::-webkit-inner-spin-button,
+.pedidos-product-builder .pedidos-cantidad-control input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.pedidos-product-builder .pedidos-cantidad-control .pedidos-cantidad-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 35px;
+  padding: 0;
+  border: 1px solid #0f766e;
+  border-radius: 7px;
+  background: #e6f4ee;
+  color: #0f766e;
+  font-family: inherit;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pedidos-product-builder .pedidos-cantidad-control .pedidos-cantidad-mas {
+  background: #0f766e;
+  color: #fff;
+}
+
+.pedidos-product-builder .pedidos-cantidad-control .pedidos-cantidad-btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.pedidos-product-builder .pedidos-cantidad-control .pedidos-cantidad-btn:focus-visible {
+  outline: 2px solid #149c8c;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .pedidos-product-builder .pedidos-cantidad-control .pedidos-cantidad-btn:not(:disabled):hover {
+    filter: brightness(.93);
+  }
+}
+
+@media screen and (max-width: 760px), screen and (pointer: coarse) {
+  .pedidos-product-builder .pedidos-cantidad-control {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    gap: 7px;
+  }
+  .pedidos-product-builder .pedidos-cantidad-control input,
+  .pedidos-product-builder .pedidos-cantidad-control .pedidos-cantidad-btn {
+    min-height: 44px;
+    height: 44px;
+  }
+  .pedidos-product-builder .pedidos-cantidad-control input {
+    font-size: 16px;
+  }
+}

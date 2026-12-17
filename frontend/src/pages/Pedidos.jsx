@@ -75,6 +75,15 @@ import cerrarIcon
   from "../assets/icons/cerrar.webp";
 
 
+function cantidadAjustadaPedido(actual, delta, minimo) {
+  const valor = Number(actual);
+  if (String(actual).trim() === "" || !Number.isSafeInteger(valor)) {
+    return String(minimo);
+  }
+  return String(Math.min(Number.MAX_SAFE_INTEGER, Math.max(minimo, valor + delta)));
+}
+
+
 /* =========================================
    FECHA ACTUAL LOCAL DEL PEDIDO
 ========================================= */
@@ -2126,6 +2135,8 @@ export default function Pedidos() {
       presentacionSeleccionada,
     ]);
 
+  const cantidadMinimaPedido =
+    (presentacionActual || productoActual)?.tipoVenta === "Peso" ? 0 : 1;
 
   /* =========================================
      PRECIO PREVIO
@@ -5599,49 +5610,47 @@ export default function Pedidos() {
                     )}
 
 
-                    <label>
+                    <div className="pedidos-cantidad-field">
+                      <label htmlFor="pedidos-cantidad-producto">Cantidad</label>
 
-                      Cantidad
+                      <div className="pedidos-cantidad-control">
+                        <button
+                          type="button"
+                          className="pedidos-cantidad-btn pedidos-cantidad-menos"
+                          aria-label="Disminuir cantidad"
+                          disabled={cantidad !== "" && Number(cantidad) <= cantidadMinimaPedido}
+                          onClick={() => setCantidad(actual => cantidadAjustadaPedido(actual, -1, cantidadMinimaPedido))}
+                        >
+                          −
+                        </button>
 
-                      <input
-                        type="number"
-                        min={
-                          (
-                            presentacionActual ||
-                            productoActual
-                          )?.tipoVenta ===
-                            "Peso"
-                            ? "0"
-                            : "1"
-                        }
-                        step="1"
-                        value={
-                          cantidad
-                        }
-                        onChange={
-                          (
-                            event
-                          ) =>
-                            setCantidad(
-                              event.target
-                                .value
-                            )
-                        }
-                      />
+                        <input
+                          id="pedidos-cantidad-producto"
+                          type="number"
+                          inputMode="numeric"
+                          min={cantidadMinimaPedido}
+                          step="1"
+                          value={cantidad}
+                          onChange={event => setCantidad(event.target.value)}
+                        />
 
-                      {(
-                        presentacionActual ||
-                        productoActual
-                      )?.tipoVenta ===
-                        "Peso" && (
+                        <button
+                          type="button"
+                          className="pedidos-cantidad-btn pedidos-cantidad-mas"
+                          aria-label="Aumentar cantidad"
+                          disabled={Number(cantidad) >= Number.MAX_SAFE_INTEGER}
+                          onClick={() => setCantidad(actual => cantidadAjustadaPedido(actual, 1, cantidadMinimaPedido))}
+                        >
+                          +
+                        </button>
+                      </div>
 
+                      {cantidadMinimaPedido === 0 && (
                         <small>
                           Puede usar cantidad 0 si aún no conoce las piezas. El peso real y la regla de precio por kg se calculan en Entrega.
                         </small>
-
                       )}
-
-                    </label>
+                    </div>
 
 
                     {mostrarValoresPedido && productoActual && (
