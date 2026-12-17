@@ -7,7 +7,7 @@ import {
   subirLogo,
   eliminarLogo 
 } from '../controllers/postgresqlOnly/configuracion.controller.js';
-import uploadLogo from "../middlewares/uploadLogo.middleware.js";
+import { recibirLogo } from "../middlewares/uploadLogo.middleware.js";
 
 const router = Router();
 
@@ -21,7 +21,7 @@ router.put('/', actualizarConfiguracion);
 // Rutas de logo
 router.post(
   "/logo",
-  uploadLogo.single("logo"),
+  recibirLogo,
   subirLogo
 );
 

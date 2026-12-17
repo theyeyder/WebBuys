@@ -1,54 +1,19 @@
 import multer from "multer";
-import path from "path";
-import fs from "fs";
-
-const uploadsPath = path.resolve("uploads");
-
-if (!fs.existsSync(uploadsPath)) {
-  fs.mkdirSync(uploadsPath, {
-    recursive: true,
-  });
-}
-
-const storage = multer.diskStorage({
-  destination: (_, __, callback) => {
-    callback(null, uploadsPath);
-  },
-
-  filename: (_, file, callback) => {
-    const extension = path.extname(file.originalname).toLowerCase();
-
-    const nombreArchivo = `logo-empresa-${Date.now()}${extension}`;
-
-    callback(null, nombreArchivo);
-  },
-});
-
-function filtrarArchivo(_, file, callback) {
-  const tiposPermitidos = [
-    "image/png",
-    "image/jpeg",
-    "image/jpg",
-    "image/webp",
-  ];
-
-  if (!tiposPermitidos.includes(file.mimetype)) {
-    return callback(
-      new Error(
-        "Solo se permiten imágenes PNG, JPG, JPEG o WEBP."
-      )
-    );
-  }
-
-  callback(null, true);
-}
+import { MAX_LOGO, formatoDeclarado } from "../services/logoSeguro.service.js";
 
 const uploadLogo = multer({
-  storage,
-  fileFilter: filtrarArchivo,
-  limits: {
-    fileSize: 2 * 1024 * 1024,
+  storage: multer.memoryStorage(),
+  fileFilter: (_,file,cb) => {
+    try { formatoDeclarado(file); } catch (error) { return cb(error); }
+    cb(null,true);
   },
+  limits: { fileSize: MAX_LOGO + 1, files: 1, fields: 0, parts: 2 },
 });
 
-export default uploadLogo;
+export function recibirLogo(req,res,next) {
+  uploadLogo.single("logo")(req,res,error => {
+    if (!error) return next();
+    if (error.code === "LIMIT_FILE_SIZE") return res.status(413).json({mensaje:"La imagen supera 2 MB."});
+    return res.status(400).json({mensaje:"Archivo o formulario de imagen no permitido."});
+  });
+}

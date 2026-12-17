@@ -4,7 +4,7 @@ import cors from "cors";
 
 import morgan from "morgan";
 
-import path from "path";
+import { servirLogoActivo } from "./services/logoSeguro.service.js";
 
 import authRoutes from "./routes/auth.routes.js";
 
@@ -142,14 +142,7 @@ app.use(
   express.json()
 );
 
-app.use(
-  "/uploads",
-  express.static(
-    path.resolve(
-      "uploads"
-    )
-  )
-);
+app.use("/uploads", servirLogoActivo);
 
 app.use(
   morgan(

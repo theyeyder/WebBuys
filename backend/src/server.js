@@ -11,6 +11,9 @@ const PORT =
   process.env.PORT ||
   5000;
 
+// En produccion Nginx es el unico punto de entrada.
+const HOST = process.env.NODE_ENV === "production" ? "127.0.0.1" : undefined;
+
 /*
   WEBBUYS - POSTGRESQL ONLY
 
@@ -23,6 +26,7 @@ await connectPostgreSQL();
 const server =
   app.listen(
     PORT,
+    HOST,
     () => {
       console.log(
         `WebBuys API en http://localhost:${PORT}`

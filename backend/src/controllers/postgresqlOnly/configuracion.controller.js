@@ -1,5 +1,4 @@
-import fs from "fs";
-import path from "path";
+import { guardarLogoSeguro, ErrorLogo } from "../../services/logoSeguro.service.js";
 
 import { prisma } from "../../config/postgresql.js";
 
@@ -130,60 +129,34 @@ export const actualizarConfiguracion = async (req, res) => {
 
 export const subirLogo = async (req, res) => {
   try {
-    if (!req.file) {
-      return res.status(400).json({ mensaje: "Debe seleccionar una imagen." });
-    }
-
-    const logo = "/uploads/" + path.basename(req.file.path);
-
-    try {
-      await prisma.configuracion.upsert({
-        where: { clave: CLAVE },
-        update: { logo },
-        create: { clave: CLAVE, ...defaults, logo },
-      });
-    } catch (errorPg) {
-      try {
-        if (req.file?.path && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-      } catch {}
-      throw errorPg;
-    }
-
+    const logo = await guardarLogoSeguro(req.file);
+    // No borrar el archivo ante un resultado de BD ambiguo. El archivo solo
+    // sera publico si la configuracion confirmada lo referencia.
+    await prisma.configuracion.upsert({
+      where: { clave: CLAVE },
+      update: { logo },
+      create: { clave: CLAVE, ...defaults, logo },
+    });
     return res.json({ mensaje: "Logo actualizado correctamente.", logo });
   } catch (error) {
-    return res.status(500).json({ mensaje: error.message });
+    if (error instanceof ErrorLogo) return res.status(error.status).json({ mensaje: error.message });
+    console.error("No fue posible guardar el logo:", error.code || error.name);
+    return res.status(500).json({ mensaje: "No fue posible guardar el logo." });
   }
 };
 
 export const eliminarLogo = async (req, res) => {
   try {
-    const configuracion = await obtenerPrincipal();
-
-    if (!configuracion.logo) {
-      return res.status(400).json({ mensaje: "La empresa no tiene un logo registrado." });
-    }
-
-    const logoAnterior = configuracion.logo;
-    const nombreArchivo = path.basename(logoAnterior);
-    const rutaArchivo = path.resolve("uploads", nombreArchivo);
-
-    await prisma.configuracion.update({
-      where: { clave: CLAVE },
+    const resultado = await prisma.configuracion.updateMany({
+      where: { clave: CLAVE, logo: { not: "" } },
       data: { logo: "" },
     });
-
-    try {
-      if (fs.existsSync(rutaArchivo)) fs.unlinkSync(rutaArchivo);
-    } catch (errorArchivo) {
-      await prisma.configuracion.update({
-        where: { clave: CLAVE },
-        data: { logo: logoAnterior },
-      }).catch(() => {});
-      throw errorArchivo;
-    }
-
+    if (!resultado.count) return res.status(400).json({ mensaje: "La empresa no tiene un logo registrado." });
+    // Conservar los archivos anteriores evita carreras con otras cargas.
+    // El servidor deja de publicarlos al retirar su referencia en la BD.
     return res.json({ mensaje: "Logo eliminado correctamente.", logo: "" });
   } catch (error) {
-    return res.status(500).json({ mensaje: error.message });
+    console.error("No fue posible eliminar el logo:", error.code || error.name);
+    return res.status(500).json({ mensaje: "No fue posible eliminar el logo." });
   }
 };
